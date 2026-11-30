@@ -1,9 +1,8 @@
-import { useRef, useState, type DragEvent } from 'react';
+import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { UploadCloud } from 'lucide-react';
 
 import { cn } from '../../../shared/lib/utils';
-
-const MAX_BYTES = 100 * 1024 * 1024;
+import { stlAccept, stlFileError } from './stl-file';
 
 /** Drag-and-drop STL picker. Rejects non-STL and oversized files before any upload. */
 export function FileDrop({
@@ -18,20 +17,20 @@ export function FileDrop({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const accepted = useMemo(
+    () => stlAccept(typeof navigator === 'undefined' ? undefined : navigator),
+    [],
+  );
 
   const accept = (file: File | undefined) => {
     if (!file) {
       return;
     }
-    if (!/\.stl$/i.test(file.name)) {
-      setError('Only .stl files can be quoted right now.');
+    const problem = stlFileError(file);
+    setError(problem);
+    if (problem) {
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setError('That file is over 100 MB. Try a lighter export.');
-      return;
-    }
-    setError(null);
     onFile(file);
   };
 
@@ -68,7 +67,7 @@ export function FileDrop({
       <input
         ref={inputRef}
         type="file"
-        accept=".stl,model/stl"
+        accept={accepted}
         className="sr-only"
         onChange={(event) => {
           accept(event.target.files?.[0]);
