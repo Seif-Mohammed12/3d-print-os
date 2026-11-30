@@ -90,6 +90,7 @@ export interface PriceBreakdown {
   rushSurcharge: Money;
   profit: Money;
   finalPrice: Money;
+  minimumPriceApplied: boolean;
 }
 
 export interface PriceCalculationResult {

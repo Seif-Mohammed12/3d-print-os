@@ -78,7 +78,18 @@ describe('PricingCalculator', () => {
     it('should apply minimum price when calculated price is below minimum', () => {
       const cheapRule = { ...defaultRule, materialCostPerGram: 0, machineTimeCostPerMinute: 0 };
       const result = calculator.calculatePrice(basicInput, cheapRule, null, null);
-      expect(result.finalPrice.toCents()).toBeGreaterThanOrEqual(500);
+      // electricity 100 + maintenance 50 + post-processing 100 = 250, +20% profit = 300 < 500
+      expect(result.calculatedPrice.toCents()).toBe(300);
+      expect(result.finalPrice.toCents()).toBe(500);
+      expect(result.minimumPriceApplied).toBe(true);
+      expect(result.toJSON()).toMatchObject({ finalPrice: 500, minimumPriceApplied: true });
+    });
+
+    it('should leave a price above the minimum unchanged', () => {
+      const result = calculator.calculatePrice(basicInput, defaultRule, null, null);
+      expect(result.finalPrice.toCents()).toBeGreaterThan(500);
+      expect(result.finalPrice.toCents()).toBe(result.calculatedPrice.toCents());
+      expect(result.minimumPriceApplied).toBe(false);
     });
 
     it('should calculate correct final price', () => {
