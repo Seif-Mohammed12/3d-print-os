@@ -70,7 +70,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
   }
 
   async incrementUsage(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_discounts
          SET current_uses = current_uses + 1, updated_at = now()
@@ -174,7 +174,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
   }
 
   async delete(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_discounts
          SET deleted_at = now(), is_active = false

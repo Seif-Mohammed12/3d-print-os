@@ -138,7 +138,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
   }
 
   async delete(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_rush_surcharges
          SET deleted_at = now(), is_active = false
