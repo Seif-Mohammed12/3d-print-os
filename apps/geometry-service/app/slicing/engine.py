@@ -2,12 +2,13 @@
 
 import io
 import os
+import signal
 import subprocess
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
 import numpy as np
 import structlog
@@ -39,6 +40,11 @@ from app.slicing.orientation import (
     fixed_candidate,
     stable_pose_candidates,
 )
+from app.slicing.orientation_score import (
+    predicted_extra_cost,
+    sample_surface,
+    worth_slicing_too,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -46,7 +52,7 @@ _STDERR_TAIL_CHARS = 600
 
 
 @dataclass(frozen=True)
-class _SliceOutput:
+class SliceOutput:
     estimate: SliceEstimate
     slicer: SlicerInfo
 
@@ -76,6 +82,31 @@ def score_estimate(estimate: SliceEstimate, weights: SelectionWeights) -> float:
     )
 
 
+def _run_process(command: list[str], timeout_s: float) -> subprocess.CompletedProcess[str]:
+    """subprocess.run whose timeout also stops children: AppImages start through a wrapper."""
+    with subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout_s)
+        except BaseException:
+            if os.name == "posix":
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            else:
+                process.kill()
+            raise
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
 class PrusaSlicerEngine:
     def __init__(self, executable: str, timeout_s: float, max_parallel: int):
         self.executable = executable
@@ -84,7 +115,11 @@ class PrusaSlicerEngine:
         # Shared by every request, so simultaneous quotes queue instead of multiplying.
         self._slots = threading.BoundedSemaphore(self.max_parallel)
 
-    def _run(self, mesh: trimesh.Trimesh, ini_text: str, bed_center: tuple[float, float]) -> _SliceOutput:
+    def _prepare(self, settings: SliceSettings) -> Any:
+        """Whatever `_run` needs to know about the settings."""
+        return render_ini(build_config(settings))
+
+    def _run(self, mesh: trimesh.Trimesh, ini_text: Any, bed_center: tuple[float, float]) -> SliceOutput:
         with tempfile.TemporaryDirectory(prefix="slice-") as workdir:
             model_path = os.path.join(workdir, "model.stl")
             ini_path = os.path.join(workdir, "profile.ini")
@@ -111,36 +146,32 @@ class PrusaSlicerEngine:
                 gcode_path,
                 model_path,
             ]
-            try:
-                with self._slots:
-                    completed = subprocess.run(
-                        command,
-                        capture_output=True,
-                        text=True,
-                        timeout=self.timeout_s,
-                        check=False,
-                    )
-            except FileNotFoundError as exc:
-                raise SlicerUnavailableError(
-                    f"Slicer executable not found: {self.executable}"
-                ) from exc
-            except subprocess.TimeoutExpired as exc:
-                raise SlicingTimeoutError(
-                    f"Slicing took longer than {self.timeout_s:.0f}s"
-                ) from exc
+            self._execute(command, gcode_path)
+            estimate, name, version = self._parse(gcode_path)
+            return SliceOutput(estimate, SlicerInfo(name=name, version=version))
 
-            if completed.returncode != 0 or not os.path.exists(gcode_path):
-                output = (completed.stderr or completed.stdout or "").strip()
-                raise SlicingFailedError(
-                    "Slicer rejected the model",
-                    details={"slicer_output": output[-_STDERR_TAIL_CHARS:]},
-                )
+    def _execute(self, command: list[str], gcode_path: str) -> None:
+        try:
+            with self._slots:
+                completed = _run_process(command, self.timeout_s)
+        except FileNotFoundError as exc:
+            raise SlicerUnavailableError(f"Slicer executable not found: {self.executable}") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise SlicingTimeoutError(f"Slicing took longer than {self.timeout_s:.0f}s") from exc
 
-            try:
-                estimate, name, version = parse_gcode_file(gcode_path)
-            except GcodeParseError as exc:
-                raise SlicingFailedError(str(exc), code="gcode_parse_failed") from exc
-            return _SliceOutput(estimate, SlicerInfo(name=name, version=version))
+        if completed.returncode != 0 or not os.path.exists(gcode_path):
+            output = (completed.stderr or completed.stdout or "").strip()
+            raise SlicingFailedError(
+                "Slicer rejected the model",
+                details={"slicer_output": output[-_STDERR_TAIL_CHARS:]},
+            )
+
+    @staticmethod
+    def _parse(gcode_path: str) -> tuple[SliceEstimate, str, str]:
+        try:
+            return parse_gcode_file(gcode_path)
+        except GcodeParseError as exc:
+            raise SlicingFailedError(str(exc), code="gcode_parse_failed") from exc
 
     def _candidates(self, mesh: trimesh.Trimesh, orientation: OrientationRequest) -> list[Candidate]:
         if orientation.mode == OrientationMode.FIXED:
@@ -154,6 +185,27 @@ class PrusaSlicerEngine:
             return [Candidate("as_uploaded", np.eye(3))]
         return stable_pose_candidates(mesh, orientation.max_candidates)
 
+    @staticmethod
+    def _predict(
+        mesh: trimesh.Trimesh,
+        results: list[CandidateResult],
+        jobs: list[tuple[int, trimesh.Trimesh]],
+        settings: SliceSettings,
+        selection: SelectionWeights,
+    ) -> Optional[dict[int, float]]:
+        """Orientation-dependent cost per job, or None when the mesh can't be judged."""
+        try:
+            sample = sample_surface(mesh)
+            extras = {
+                index: predicted_extra_cost(
+                    sample, np.asarray(results[index].rotation), settings, selection
+                )
+                for index, _ in jobs
+            }
+        except (ValueError, IndexError):
+            return None
+        return extras if all(np.isfinite(list(extras.values()))) else None
+
     def slice(
         self,
         mesh: trimesh.Trimesh,
@@ -161,7 +213,7 @@ class PrusaSlicerEngine:
         orientation: OrientationRequest,
         selection: SelectionWeights,
     ) -> SliceResponse:
-        ini_text = render_ini(build_config(settings))
+        config = self._prepare(settings)
         machine = settings.machine
         bed_center = (machine.bed_x_mm / 2, machine.bed_y_mm / 2)
 
@@ -202,24 +254,62 @@ class PrusaSlicerEngine:
 
         slicer_info: Optional[SlicerInfo] = None
         hard_errors: list[Exception] = []
-        with ThreadPoolExecutor(max_workers=min(self.max_parallel, len(jobs))) as pool:
-            futures = {
-                index: pool.submit(self._run, rotated, ini_text, bed_center) for index, rotated in jobs
-            }
-            for index, future in futures.items():
-                try:
-                    output = future.result()
-                except (SlicerUnavailableError, SlicingTimeoutError) as exc:
-                    hard_errors.append(exc)
-                    results[index].error = exc.message
-                    continue
-                except SlicingFailedError as exc:
-                    results[index].error = exc.message
-                    logger.warning("Candidate failed to slice", label=results[index].label, details=exc.details)
-                    continue
-                slicer_info = output.slicer
-                results[index].estimate = output.estimate
-                results[index].score = round(score_estimate(output.estimate, selection), 4)
+
+        def run(batch: list[tuple[int, trimesh.Trimesh]]) -> None:
+            nonlocal slicer_info
+            with ThreadPoolExecutor(max_workers=min(self.max_parallel, len(batch))) as pool:
+                futures = {
+                    index: pool.submit(self._run, rotated, config, bed_center)
+                    for index, rotated in batch
+                }
+                for index, future in futures.items():
+                    try:
+                        output = future.result()
+                    except (SlicerUnavailableError, SlicingTimeoutError) as exc:
+                        hard_errors.append(exc)
+                        results[index].error = exc.message
+                        continue
+                    except SlicingFailedError as exc:
+                        results[index].error = exc.message
+                        logger.warning(
+                            "Candidate failed to slice",
+                            label=results[index].label,
+                            details=exc.details,
+                        )
+                        continue
+                    slicer_info = output.slicer
+                    results[index].estimate = output.estimate
+                    results[index].score = round(score_estimate(output.estimate, selection), 4)
+
+        extras = None
+        if len(jobs) > orientation.max_slices:
+            extras = self._predict(mesh, results, jobs, settings, selection)
+        if extras is None:
+            run(jobs)
+        else:
+            # Best guess first; others only on a near tie, or if nothing has sliced yet.
+            jobs.sort(key=lambda job: extras[job[0]])
+            best_index: Optional[int] = None
+            sliced = 0
+            for index, rotated in jobs:
+                if best_index is not None:
+                    estimate = results[best_index].estimate
+                    assert estimate is not None
+                    if sliced >= orientation.max_slices or not worth_slicing_too(
+                        extras[best_index],
+                        extras[index],
+                        estimate.filament_g - estimate.support_g,
+                        selection,
+                    ):
+                        break
+                run([(index, rotated)])
+                if results[index].estimate is not None:
+                    sliced += 1
+                    if best_index is None:
+                        best_index = index
+                elif hard_errors and best_index is None:
+                    # A missing slicer or a timeout would most likely just repeat itself.
+                    break
 
         scored = [r for r in results if r.score is not None]
         if not scored:
@@ -232,7 +322,7 @@ class PrusaSlicerEngine:
 
         best = min(scored, key=lambda r: r.score)
         assert best.estimate is not None and slicer_info is not None
-        if best.label != "as_uploaded" and len(scored) > 1:
+        if best.label != "as_uploaded" and len(results) > 1:
             warnings.append(f"Model re-oriented for printing ({best.label})")
 
         return SliceResponse(
