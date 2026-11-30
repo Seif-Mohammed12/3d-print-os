@@ -2,10 +2,25 @@ import type { Pool, PoolClient } from 'pg';
 
 import { withTenantSession } from '@3d-print-os/persistence';
 
-import type { RushSurcharge } from '../domain/types';
+import type { RushSurcharge, SurchargeType } from '../domain/types';
 import type { RushSurchargesRepository } from '../application/ports';
 
-function mapRow(row: any): RushSurcharge {
+/** Row shape of `pricing_rush_surcharges` as returned by `pg` (NUMERIC columns arrive as strings). */
+interface RushSurchargeRow {
+  id: string;
+  tenant_id: string;
+  shop_id: string | null;
+  tier_name: string;
+  hours_before_deadline: string | number;
+  surcharge_type: SurchargeType;
+  surcharge_value: string | number;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+function mapRow(row: RushSurchargeRow): RushSurcharge {
   return {
     id: row.id,
     tenantId: row.tenant_id,
@@ -81,7 +96,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
   ): Promise<RushSurcharge> {
     return this.withTenant(tenantId, async (client) => {
       const fields: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       if (updates.tierName !== undefined) {

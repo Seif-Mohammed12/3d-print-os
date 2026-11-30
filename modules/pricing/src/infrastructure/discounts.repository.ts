@@ -2,10 +2,31 @@ import type { Pool, PoolClient } from 'pg';
 
 import { withTenantSession } from '@3d-print-os/persistence';
 
-import type { Discount } from '../domain/types';
+import type { Discount, DiscountType } from '../domain/types';
 import type { DiscountsRepository } from '../application/ports';
 
-function mapRow(row: any): Discount {
+/** Row shape of `pricing_discounts` as returned by `pg` (NUMERIC columns arrive as strings). */
+interface DiscountRow {
+  id: string;
+  tenant_id: string;
+  shop_id: string | null;
+  code: string;
+  discount_type: DiscountType;
+  discount_value: string | number;
+  max_uses: number | null;
+  current_uses: string | number;
+  valid_from: Date;
+  valid_until: Date | null;
+  minimum_order_value: string | number | null;
+  applicable_materials: string[] | null;
+  applicable_printers: string[] | null;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+function mapRow(row: DiscountRow): Discount {
   return {
     id: row.id,
     tenantId: row.tenant_id,
@@ -91,7 +112,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
   async update(id: string, tenantId: string, updates: Partial<Discount>): Promise<Discount> {
     return this.withTenant(tenantId, async (client) => {
       const fields: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       if (updates.code !== undefined) {

@@ -5,7 +5,31 @@ import { withTenantSession } from '@3d-print-os/persistence';
 import type { PricingRule } from '../domain/types';
 import type { PricingRulesRepository } from '../application/ports';
 
-function mapRow(row: any): PricingRule {
+/** Row shape of `pricing_rules` as returned by `pg` (NUMERIC columns arrive as strings). */
+interface PricingRuleRow {
+  id: string;
+  tenant_id: string;
+  shop_id: string | null;
+  material_id: string | null;
+  printer_id: string | null;
+  priority: number;
+  material_cost_per_gram: string | number;
+  material_cost_per_mm3: string | number;
+  machine_time_cost_per_minute: string | number;
+  electricity_cost_per_hour: string | number;
+  maintenance_cost_per_hour: string | number;
+  failure_risk_percentage: string | number;
+  post_processing_cost_per_unit: string | number;
+  post_processing_fixed_cost: string | number;
+  profit_margin_percentage: string | number;
+  minimum_price: string | number;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+function mapRow(row: PricingRuleRow): PricingRule {
   return {
     id: row.id,
     tenantId: row.tenant_id,
@@ -167,7 +191,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
   async update(id: string, tenantId: string, updates: Partial<PricingRule>): Promise<PricingRule> {
     return this.withTenant(tenantId, async (client) => {
       const fields: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       if (updates.priority !== undefined) {

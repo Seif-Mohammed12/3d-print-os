@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PricingCalculator } from './pricing-calculator';
-import { Money, Percentage } from './value-objects';
+import { Percentage } from './value-objects';
 import type { PricingRule, Discount, RushSurcharge, PriceCalculationInput } from './types';
 
 describe('PricingCalculator', () => {
