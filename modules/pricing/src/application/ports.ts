@@ -5,12 +5,12 @@ export interface PricingRulesRepository {
     tenantId: string,
     shopId: string | undefined,
     materialId: string | undefined,
-    printerId: string | undefined
+    printerId: string | undefined,
   ): Promise<PricingRule | null>;
   findByTenantShopMaterial(
     tenantId: string,
     shopId: string,
-    materialId: string
+    materialId: string,
   ): Promise<PricingRule | null>;
   findByTenantShop(tenantId: string, shopId: string): Promise<PricingRule | null>;
   findByTenantMaterial(tenantId: string, materialId: string): Promise<PricingRule | null>;
@@ -34,7 +34,7 @@ export interface RushSurchargesRepository {
   findByDeadline(
     tenantId: string,
     shopId: string | undefined,
-    hoursBeforeDeadline: number
+    hoursBeforeDeadline: number,
   ): Promise<RushSurcharge | null>;
   create(surcharge: Omit<RushSurcharge, 'id' | 'createdAt' | 'updatedAt'>): Promise<RushSurcharge>;
   update(id: string, tenantId: string, updates: Partial<RushSurcharge>): Promise<RushSurcharge>;

@@ -90,7 +90,7 @@ export class PriceBreakdown {
     public readonly postProcessingCost: Money,
     public readonly discountAmount: Money,
     public readonly rushSurcharge: Money,
-    public readonly profitMargin: Percentage
+    public readonly profitMargin: Percentage,
   ) {}
 
   get subtotal(): Money {
@@ -103,9 +103,7 @@ export class PriceBreakdown {
   }
 
   get beforeProfit(): Money {
-    return this.subtotal
-      .subtract(this.discountAmount)
-      .add(this.rushSurcharge);
+    return this.subtotal.subtract(this.discountAmount).add(this.rushSurcharge);
   }
 
   get profit(): Money {

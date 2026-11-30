@@ -15,7 +15,7 @@ describe('Money', () => {
 
   describe('fromDollars', () => {
     it('should create Money from dollars', () => {
-      const money = Money.fromDollars(10.50);
+      const money = Money.fromDollars(10.5);
       expect(money.toCents()).toBe(1050);
     });
 

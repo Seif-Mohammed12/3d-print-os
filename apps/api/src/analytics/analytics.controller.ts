@@ -46,10 +46,7 @@ export class AnalyticsController {
   }
 
   @Get('orders')
-  async getOrderStatus(
-    @Query('shopId') shopId?: string,
-    @CurrentAuth() auth?: RequestAuthContext,
-  ) {
+  async getOrderStatus(@Query('shopId') shopId?: string, @CurrentAuth() auth?: RequestAuthContext) {
     const data = await this.analyticsService.getOrderStatus(auth?.tenantId ?? '', shopId);
     return { data };
   }
@@ -61,7 +58,11 @@ export class AnalyticsController {
     @CurrentAuth() auth?: RequestAuthContext,
   ) {
     const parsedLimit = limit ? parseInt(limit, 10) : 50;
-    const data = await this.analyticsService.getCustomers(auth?.tenantId ?? '', shopId, parsedLimit);
+    const data = await this.analyticsService.getCustomers(
+      auth?.tenantId ?? '',
+      shopId,
+      parsedLimit,
+    );
     return { data };
   }
 

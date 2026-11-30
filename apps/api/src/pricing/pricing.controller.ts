@@ -3,7 +3,11 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common
 import { CurrentAuth } from '../identity/auth.decorators';
 import type { RequestAuthContext } from '../identity/auth.types';
 import { PricingService } from './services/pricing.service';
-import { CreatePricingRuleDto, UpdatePricingRuleDto, PricingRuleListQueryDto } from './dto/pricing.dto';
+import {
+  CreatePricingRuleDto,
+  UpdatePricingRuleDto,
+  PricingRuleListQueryDto,
+} from './dto/pricing.dto';
 
 @Controller('pricing')
 export class PricingController {
@@ -19,7 +23,10 @@ export class PricingController {
   }
 
   @Get('rules')
-  async listRules(@Query() query: PricingRuleListQueryDto, @CurrentAuth() auth: RequestAuthContext) {
+  async listRules(
+    @Query() query: PricingRuleListQueryDto,
+    @CurrentAuth() auth: RequestAuthContext,
+  ) {
     const result = await this.pricingService.list(
       {
         shop_id: query.shop_id,
@@ -32,7 +39,15 @@ export class PricingController {
       },
       auth.tenantId,
     );
-    return { data: result.data, meta: { total: result.total, page: result.page, per_page: result.per_page, total_pages: Math.ceil(result.total / result.per_page) } };
+    return {
+      data: result.data,
+      meta: {
+        total: result.total,
+        page: result.page,
+        per_page: result.per_page,
+        total_pages: Math.ceil(result.total / result.per_page),
+      },
+    };
   }
 
   @Get('rules/:id')
@@ -42,7 +57,11 @@ export class PricingController {
   }
 
   @Patch('rules/:id')
-  async updateRule(@Param('id') id: string, @Body() dto: UpdatePricingRuleDto, @CurrentAuth() auth: RequestAuthContext) {
+  async updateRule(
+    @Param('id') id: string,
+    @Body() dto: UpdatePricingRuleDto,
+    @CurrentAuth() auth: RequestAuthContext,
+  ) {
     const rule = await this.pricingService.update(id, dto, auth.tenantId);
     return { data: rule };
   }

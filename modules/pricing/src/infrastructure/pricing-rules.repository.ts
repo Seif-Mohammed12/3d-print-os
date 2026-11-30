@@ -41,7 +41,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
     tenantId: string,
     shopId: string | undefined,
     materialId: string | undefined,
-    printerId: string | undefined
+    printerId: string | undefined,
   ): Promise<PricingRule | null> {
     return this.withTenant(tenantId, async (client) => {
       const result = await client.query(
@@ -54,7 +54,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
            AND deleted_at IS NULL
          ORDER BY priority DESC
          LIMIT 1`,
-        [tenantId, shopId || null, materialId || null, printerId || null]
+        [tenantId, shopId || null, materialId || null, printerId || null],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -64,7 +64,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
   async findByTenantShopMaterial(
     tenantId: string,
     shopId: string,
-    materialId: string
+    materialId: string,
   ): Promise<PricingRule | null> {
     return this.withTenant(tenantId, async (client) => {
       const result = await client.query(
@@ -73,7 +73,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
            AND is_active = true AND deleted_at IS NULL
          ORDER BY priority DESC
          LIMIT 1`,
-        [tenantId, shopId, materialId]
+        [tenantId, shopId, materialId],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -88,7 +88,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
            AND is_active = true AND deleted_at IS NULL
          ORDER BY priority DESC
          LIMIT 1`,
-        [tenantId, shopId]
+        [tenantId, shopId],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -103,7 +103,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
            AND is_active = true AND deleted_at IS NULL
          ORDER BY priority DESC
          LIMIT 1`,
-        [tenantId, materialId]
+        [tenantId, materialId],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -122,7 +122,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
            AND deleted_at IS NULL
          ORDER BY priority DESC
          LIMIT 1`,
-        [tenantId]
+        [tenantId],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -158,7 +158,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
           rule.profitMarginPercentage,
           rule.minimumPrice,
           rule.isActive,
-        ]
+        ],
       );
       return mapRow(result.rows[0]);
     });
@@ -226,7 +226,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
         `UPDATE pricing_rules SET ${fields.join(', ')}
          WHERE id = $${paramIndex++} AND tenant_id = $${paramIndex++} AND deleted_at IS NULL
          RETURNING *`,
-        values
+        values,
       );
       const row = result.rows[0];
       if (!row) {
@@ -242,7 +242,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
         `UPDATE pricing_rules
          SET deleted_at = now(), is_active = false
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -253,7 +253,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
         `SELECT * FROM pricing_rules
          WHERE tenant_id = $1 AND deleted_at IS NULL
          ORDER BY priority DESC, created_at DESC`,
-        [tenantId]
+        [tenantId],
       );
       return result.rows.map(mapRow);
     });

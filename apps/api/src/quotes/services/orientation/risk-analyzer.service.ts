@@ -184,7 +184,7 @@ export class RiskAnalyzerService {
     if (footprintArea === 0) return 0;
 
     const contactRatio = contactArea / footprintArea;
-    const contactScore = Math.min(100, (contactRatio * 100) * 1.5);
+    const contactScore = Math.min(100, contactRatio * 100 * 1.5);
 
     const absoluteScore = Math.min(100, (contactArea / config.minContactArea) * 100);
 
@@ -223,10 +223,7 @@ export class RiskAnalyzerService {
     return totalArea > 0 ? (bridgeRisk / totalArea) * 100 : 0;
   }
 
-  private analyzeWarpingRisk(
-    evaluation: OrientationEvaluation,
-    triangles: Triangle[],
-  ): number {
+  private analyzeWarpingRisk(evaluation: OrientationEvaluation, triangles: Triangle[]): number {
     const { footprintArea: _footprintArea, height: _height } = evaluation;
 
     const maxDimension = Math.max(
@@ -276,9 +273,7 @@ export class RiskAnalyzerService {
 
   private distance(v1: Vertex, v2: Vertex): number {
     return Math.sqrt(
-      Math.pow(v2.x - v1.x, 2) +
-        Math.pow(v2.y - v1.y, 2) +
-        Math.pow(v2.z - v1.z, 2),
+      Math.pow(v2.x - v1.x, 2) + Math.pow(v2.y - v1.y, 2) + Math.pow(v2.z - v1.z, 2),
     );
   }
 }

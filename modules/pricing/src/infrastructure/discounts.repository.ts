@@ -41,7 +41,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
          WHERE tenant_id = $1 AND code = $2
            AND is_active = true AND deleted_at IS NULL
          LIMIT 1`,
-        [tenantId, code]
+        [tenantId, code],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -54,7 +54,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
         `UPDATE pricing_discounts
          SET current_uses = current_uses + 1, updated_at = now()
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -82,7 +82,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
           discount.applicableMaterials,
           discount.applicablePrinters,
           discount.isActive,
-        ]
+        ],
       );
       return mapRow(result.rows[0]);
     });
@@ -142,7 +142,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
         `UPDATE pricing_discounts SET ${fields.join(', ')}
          WHERE id = $${paramIndex++} AND tenant_id = $${paramIndex++} AND deleted_at IS NULL
          RETURNING *`,
-        values
+        values,
       );
       const row = result.rows[0];
       if (!row) {
@@ -158,7 +158,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
         `UPDATE pricing_discounts
          SET deleted_at = now(), is_active = false
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -169,7 +169,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
         `SELECT * FROM pricing_discounts
          WHERE tenant_id = $1 AND deleted_at IS NULL
          ORDER BY created_at DESC`,
-        [tenantId]
+        [tenantId],
       );
       return result.rows.map(mapRow);
     });

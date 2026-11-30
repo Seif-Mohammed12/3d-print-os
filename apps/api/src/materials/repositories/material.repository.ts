@@ -81,11 +81,17 @@ export class MaterialRepository {
   constructor(private pool: Pool) {}
 
   async create(
-    data: Omit<Material, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'price_per_kg_cents'> & { tenantId: string },
+    data: Omit<
+      Material,
+      'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'price_per_kg_cents'
+    > & { tenantId: string },
   ): Promise<Material> {
-    const result = await withTenantSession(this.pool, { tenantId: data.tenantId }, async (client) => {
-      const insertResult = await client.query<Material>(
-        `INSERT INTO materials (
+    const result = await withTenantSession(
+      this.pool,
+      { tenantId: data.tenantId },
+      async (client) => {
+        const insertResult = await client.query<Material>(
+          `INSERT INTO materials (
           tenant_id, name, brand, material_type, color, color_code, density_g_per_cm3, price_per_gram_cents,
           nozzle_temperature_min_celsius, nozzle_temperature_max_celsius,
           bed_temperature_min_celsius, bed_temperature_max_celsius, chamber_temperature_celsius,
@@ -94,38 +100,39 @@ export class MaterialRepository {
           storage_conditions, shelf_life_months, is_active, notes, created_by, updated_by
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
         RETURNING *`,
-        [
-          data.tenantId,
-          data.name,
-          data.brand ?? null,
-          data.material_type,
-          data.color ?? null,
-          data.color_code ?? null,
-          data.density_g_per_cm3,
-          data.price_per_gram_cents,
-          data.nozzle_temperature_min_celsius ?? null,
-          data.nozzle_temperature_max_celsius ?? null,
-          data.bed_temperature_min_celsius ?? null,
-          data.bed_temperature_max_celsius ?? null,
-          data.chamber_temperature_celsius ?? null,
-          data.recommended_layer_height_mm ?? null,
-          data.recommended_infill_percentage ?? null,
-          data.print_speed_mm_per_min ?? null,
-          data.tensile_strength_mpa ?? null,
-          data.flexural_strength_mpa ?? null,
-          data.impact_strength_j_per_m ?? null,
-          data.elongation_at_break_percentage ?? null,
-          data.storage_conditions ?? null,
-          data.shelf_life_months ?? null,
-          data.is_active ?? true,
-          data.notes ?? null,
-          data.created_by ?? null,
-          data.updated_by ?? null,
-        ],
-      );
+          [
+            data.tenantId,
+            data.name,
+            data.brand ?? null,
+            data.material_type,
+            data.color ?? null,
+            data.color_code ?? null,
+            data.density_g_per_cm3,
+            data.price_per_gram_cents,
+            data.nozzle_temperature_min_celsius ?? null,
+            data.nozzle_temperature_max_celsius ?? null,
+            data.bed_temperature_min_celsius ?? null,
+            data.bed_temperature_max_celsius ?? null,
+            data.chamber_temperature_celsius ?? null,
+            data.recommended_layer_height_mm ?? null,
+            data.recommended_infill_percentage ?? null,
+            data.print_speed_mm_per_min ?? null,
+            data.tensile_strength_mpa ?? null,
+            data.flexural_strength_mpa ?? null,
+            data.impact_strength_j_per_m ?? null,
+            data.elongation_at_break_percentage ?? null,
+            data.storage_conditions ?? null,
+            data.shelf_life_months ?? null,
+            data.is_active ?? true,
+            data.notes ?? null,
+            data.created_by ?? null,
+            data.updated_by ?? null,
+          ],
+        );
 
-      return insertResult.rows[0];
-    });
+        return insertResult.rows[0];
+      },
+    );
 
     if (!result) {
       throw new Error('Failed to create material');
@@ -146,7 +153,10 @@ export class MaterialRepository {
     return result;
   }
 
-  async list(params: MaterialListParams, tenantId: string): Promise<{
+  async list(
+    params: MaterialListParams,
+    tenantId: string,
+  ): Promise<{
     data: Material[];
     total: number;
     page: number;
@@ -179,7 +189,9 @@ export class MaterialRepository {
     }
 
     if (params.search) {
-      conditions.push(`(name ILIKE $${paramIndex} OR brand ILIKE $${paramIndex} OR material_type ILIKE $${paramIndex})`);
+      conditions.push(
+        `(name ILIKE $${paramIndex} OR brand ILIKE $${paramIndex} OR material_type ILIKE $${paramIndex})`,
+      );
       values.push(`%${params.search}%`);
       paramIndex++;
     }
@@ -213,7 +225,9 @@ export class MaterialRepository {
 
   async update(
     id: string,
-    data: Partial<Omit<Material, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'price_per_kg_cents'>>,
+    data: Partial<
+      Omit<Material, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'price_per_kg_cents'>
+    >,
     tenantId: string,
   ): Promise<Material | null> {
     const result = await withTenantSession(this.pool, { tenantId }, async (client) => {
@@ -336,7 +350,10 @@ export class MaterialRepository {
     return result;
   }
 
-  async getCompatibilitiesByMaterial(materialId: string, tenantId: string): Promise<MaterialCompatibility[]> {
+  async getCompatibilitiesByMaterial(
+    materialId: string,
+    tenantId: string,
+  ): Promise<MaterialCompatibility[]> {
     const result = await withTenantSession(this.pool, { tenantId }, async (client) => {
       const queryResult = await client.query<MaterialCompatibility>(
         `SELECT * FROM material_printer_compatibility

@@ -31,7 +31,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
   async findByDeadline(
     tenantId: string,
     shopId: string | undefined,
-    hoursBeforeDeadline: number
+    hoursBeforeDeadline: number,
   ): Promise<RushSurcharge | null> {
     return this.withTenant(tenantId, async (client) => {
       const result = await client.query(
@@ -43,14 +43,16 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
            AND deleted_at IS NULL
          ORDER BY hours_before_deadline ASC
          LIMIT 1`,
-        [tenantId, shopId || null, hoursBeforeDeadline]
+        [tenantId, shopId || null, hoursBeforeDeadline],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
     });
   }
 
-  async create(surcharge: Omit<RushSurcharge, 'id' | 'createdAt' | 'updatedAt'>): Promise<RushSurcharge> {
+  async create(
+    surcharge: Omit<RushSurcharge, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<RushSurcharge> {
     return this.withTenant(surcharge.tenantId, async (client) => {
       const result = await client.query(
         `INSERT INTO pricing_rush_surcharges (
@@ -66,13 +68,17 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
           surcharge.surchargeType,
           surcharge.surchargeValue,
           surcharge.isActive,
-        ]
+        ],
       );
       return mapRow(result.rows[0]);
     });
   }
 
-  async update(id: string, tenantId: string, updates: Partial<RushSurcharge>): Promise<RushSurcharge> {
+  async update(
+    id: string,
+    tenantId: string,
+    updates: Partial<RushSurcharge>,
+  ): Promise<RushSurcharge> {
     return this.withTenant(tenantId, async (client) => {
       const fields: string[] = [];
       const values: any[] = [];
@@ -106,7 +112,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
         `UPDATE pricing_rush_surcharges SET ${fields.join(', ')}
          WHERE id = $${paramIndex++} AND tenant_id = $${paramIndex++} AND deleted_at IS NULL
          RETURNING *`,
-        values
+        values,
       );
       const row = result.rows[0];
       if (!row) {
@@ -122,7 +128,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
         `UPDATE pricing_rush_surcharges
          SET deleted_at = now(), is_active = false
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -133,7 +139,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
         `SELECT * FROM pricing_rush_surcharges
          WHERE tenant_id = $1 AND deleted_at IS NULL
          ORDER BY hours_before_deadline ASC`,
-        [tenantId]
+        [tenantId],
       );
       return result.rows.map(mapRow);
     });
