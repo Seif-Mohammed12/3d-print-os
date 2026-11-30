@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 
 import { CurrentAuth } from '../identity/auth.decorators';
 import type { RequestAuthContext } from '../identity/auth.types';
@@ -131,8 +122,14 @@ export class MaterialsController {
   }
 
   @Get(':materialId/compatibilities')
-  async getCompatibilities(@Param('materialId') materialId: string, @CurrentAuth() auth: RequestAuthContext) {
-    const compatibilities = await this.materialService.getCompatibilitiesByMaterial(materialId, auth.tenantId);
+  async getCompatibilities(
+    @Param('materialId') materialId: string,
+    @CurrentAuth() auth: RequestAuthContext,
+  ) {
+    const compatibilities = await this.materialService.getCompatibilitiesByMaterial(
+      materialId,
+      auth.tenantId,
+    );
     return { data: compatibilities };
   }
 
@@ -158,7 +155,10 @@ export class MaterialsController {
   }
 
   @Delete('compatibilities/:compatibilityId')
-  async deleteCompatibility(@Param('compatibilityId') compatibilityId: string, @CurrentAuth() auth: RequestAuthContext) {
+  async deleteCompatibility(
+    @Param('compatibilityId') compatibilityId: string,
+    @CurrentAuth() auth: RequestAuthContext,
+  ) {
     await this.materialService.deleteCompatibility(compatibilityId, auth.tenantId);
     return { success: true };
   }

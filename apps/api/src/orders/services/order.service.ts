@@ -8,7 +8,9 @@ export class OrderService {
   constructor(private repo: OrderRepository) {}
 
   async createFromQuote(
-    data: Omit<Order, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'order_number'> & { tenantId: string },
+    data: Omit<Order, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'order_number'> & {
+      tenantId: string;
+    },
   ): Promise<Order> {
     return this.repo.createFromQuote(data);
   }
@@ -71,11 +73,7 @@ export class OrderService {
     return this.repo.getItemsByOrder(orderId, tenantId);
   }
 
-  async updateItem(
-    id: string,
-    data: Parameters<typeof this.repo.updateItem>[1],
-    tenantId: string,
-  ) {
+  async updateItem(id: string, data: Parameters<typeof this.repo.updateItem>[1], tenantId: string) {
     const updated = await this.repo.updateItem(id, data, tenantId);
     if (!updated) {
       throw new NotFoundException(`Order item with ID ${id} not found`);

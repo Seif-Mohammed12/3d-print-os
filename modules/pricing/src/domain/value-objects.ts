@@ -90,7 +90,8 @@ export class PriceBreakdown {
     public readonly postProcessingCost: Money,
     public readonly discountAmount: Money,
     public readonly rushSurcharge: Money,
-    public readonly profitMargin: Percentage
+    public readonly profitMargin: Percentage,
+    public readonly minimumPrice: Money = Money.fromCents(0),
   ) {}
 
   get subtotal(): Money {
@@ -103,17 +104,24 @@ export class PriceBreakdown {
   }
 
   get beforeProfit(): Money {
-    return this.subtotal
-      .subtract(this.discountAmount)
-      .add(this.rushSurcharge);
+    return this.subtotal.subtract(this.discountAmount).add(this.rushSurcharge);
   }
 
   get profit(): Money {
     return this.profitMargin.of(this.beforeProfit);
   }
 
-  get finalPrice(): Money {
+  /** Price before the rule's minimum is applied. */
+  get calculatedPrice(): Money {
     return this.beforeProfit.add(this.profit);
+  }
+
+  get minimumPriceApplied(): boolean {
+    return this.calculatedPrice.isLessThan(this.minimumPrice);
+  }
+
+  get finalPrice(): Money {
+    return this.minimumPriceApplied ? this.minimumPrice : this.calculatedPrice;
   }
 
   toJSON() {
@@ -129,6 +137,7 @@ export class PriceBreakdown {
       rushSurcharge: this.rushSurcharge.toCents(),
       profit: this.profit.toCents(),
       finalPrice: this.finalPrice.toCents(),
+      minimumPriceApplied: this.minimumPriceApplied,
     };
   }
 }

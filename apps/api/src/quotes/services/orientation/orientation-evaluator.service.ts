@@ -74,10 +74,7 @@ export class OrientationEvaluatorService {
     };
   }
 
-  private rotateTriangles(
-    triangles: Triangle[],
-    orientation: Orientation,
-  ): Triangle[] {
+  private rotateTriangles(triangles: Triangle[], orientation: Orientation): Triangle[] {
     const rotXRad = (orientation.rotationX * Math.PI) / 180;
     const rotYRad = (orientation.rotationY * Math.PI) / 180;
     const rotZRad = (orientation.rotationZ * Math.PI) / 180;
@@ -91,12 +88,7 @@ export class OrientationEvaluatorService {
     }));
   }
 
-  private rotateVertex(
-    vertex: Vertex,
-    rotX: number,
-    rotY: number,
-    rotZ: number,
-  ): Vertex {
+  private rotateVertex(vertex: Vertex, rotX: number, rotY: number, rotZ: number): Vertex {
     // Apply rotation around X axis
     let x = vertex.x;
     let y = vertex.y * Math.cos(rotX) - vertex.z * Math.sin(rotX);

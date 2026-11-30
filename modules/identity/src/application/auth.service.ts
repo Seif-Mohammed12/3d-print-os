@@ -130,7 +130,8 @@ export class AuthService {
 
       // Prefer the tenant's own customer role; fall back to the system-wide one from 010.
       const [tenantRoleId] = await this.repo.findRoleIdsByCodes(client, tenant.id, ['customer']);
-      const customerRoleId = tenantRoleId ?? (await this.repo.findRoleByCode(client, 'customer'))?.id;
+      const customerRoleId =
+        tenantRoleId ?? (await this.repo.findRoleByCode(client, 'customer'))?.id;
       if (!customerRoleId) {
         throw new AuthDomainError('Customer role not found', 'auth.role_not_found', 500);
       }

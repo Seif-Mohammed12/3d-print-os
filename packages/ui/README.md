@@ -49,29 +49,29 @@ function MyComponent() {
 
 #### Props
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `stlUrl` | `string` | - | URL of STL file to load |
-| `stlFile` | `File` | - | STL file object (alternative to stlUrl) |
-| `className` | `string` | `''` | CSS class name for container |
-| `style` | `CSSProperties` | - | Custom container style |
-| `initialCameraPosition` | `[number, number, number]` | `[5, 5, 5]` | Initial camera position |
-| `enableControls` | `{ rotate, zoom, pan }` | All `true` | Enable/disable camera controls |
-| `autoRotate` | `boolean` | `false` | Auto-rotate the model |
-| `autoRotateSpeed` | `number` | `1` | Auto-rotate speed |
-| `backgroundColor` | `string` | `'#1a1a2e'` | Background color |
-| `showGrid` | `boolean` | `true` | Show grid helper |
-| `showAxes` | `boolean` | `false` | Show axes helper |
-| `modelColor` | `string` | `'#6366f1'` | Model color |
-| `materialType` | `'standard' \| 'normal' \| 'wireframe'` | `'standard'` | Material type |
-| `onLoad` | `(geometry) => void` | - | Callback when model loads |
-| `onError` | `(error) => void` | - | Callback when loading fails |
-| `loadingComponent` | `ReactNode` | - | Custom loading component |
-| `errorComponent` | `ReactNode` | - | Custom error component |
-| `showResetButton` | `boolean` | `true` | Show reset camera button |
-| `resetButtonComponent` | `ReactNode` | - | Custom reset button component |
-| `minDistance` | `number` | `0.1` | Minimum zoom distance |
-| `maxDistance` | `number` | `1000` | Maximum zoom distance |
+| Prop                    | Type                                    | Default      | Description                             |
+| ----------------------- | --------------------------------------- | ------------ | --------------------------------------- |
+| `stlUrl`                | `string`                                | -            | URL of STL file to load                 |
+| `stlFile`               | `File`                                  | -            | STL file object (alternative to stlUrl) |
+| `className`             | `string`                                | `''`         | CSS class name for container            |
+| `style`                 | `CSSProperties`                         | -            | Custom container style                  |
+| `initialCameraPosition` | `[number, number, number]`              | `[5, 5, 5]`  | Initial camera position                 |
+| `enableControls`        | `{ rotate, zoom, pan }`                 | All `true`   | Enable/disable camera controls          |
+| `autoRotate`            | `boolean`                               | `false`      | Auto-rotate the model                   |
+| `autoRotateSpeed`       | `number`                                | `1`          | Auto-rotate speed                       |
+| `backgroundColor`       | `string`                                | `'#1a1a2e'`  | Background color                        |
+| `showGrid`              | `boolean`                               | `true`       | Show grid helper                        |
+| `showAxes`              | `boolean`                               | `false`      | Show axes helper                        |
+| `modelColor`            | `string`                                | `'#6366f1'`  | Model color                             |
+| `materialType`          | `'standard' \| 'normal' \| 'wireframe'` | `'standard'` | Material type                           |
+| `onLoad`                | `(geometry) => void`                    | -            | Callback when model loads               |
+| `onError`               | `(error) => void`                       | -            | Callback when loading fails             |
+| `loadingComponent`      | `ReactNode`                             | -            | Custom loading component                |
+| `errorComponent`        | `ReactNode`                             | -            | Custom error component                  |
+| `showResetButton`       | `boolean`                               | `true`       | Show reset camera button                |
+| `resetButtonComponent`  | `ReactNode`                             | -            | Custom reset button component           |
+| `minDistance`           | `number`                                | `0.1`        | Minimum zoom distance                   |
+| `maxDistance`           | `number`                                | `1000`       | Maximum zoom distance                   |
 
 #### Ref API
 
@@ -116,6 +116,7 @@ function ModelUploader() {
 #### Mobile Support
 
 The component is fully responsive and supports touch controls on mobile devices:
+
 - Single finger drag to rotate
 - Pinch to zoom
 - Two finger drag to pan

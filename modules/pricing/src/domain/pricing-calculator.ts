@@ -64,22 +64,9 @@ export class PricingCalculator {
       discountAmount,
       rushSurchargeAmount,
       Percentage.fromValue(effectiveRule.profitMarginPercentage),
+      // The final price never goes below the rule's minimum.
+      Money.fromCents(effectiveRule.minimumPrice),
     );
-
-    // Apply minimum price
-    if (breakdown.finalPrice.isLessThan(Money.fromCents(effectiveRule.minimumPrice))) {
-      return new PriceBreakdown(
-        materialCost,
-        machineCost,
-        electricityCost,
-        maintenanceCost,
-        riskCost,
-        postProcessingCost,
-        discountAmount,
-        rushSurchargeAmount,
-        Percentage.fromValue(effectiveRule.profitMarginPercentage),
-      );
-    }
 
     return breakdown;
   }

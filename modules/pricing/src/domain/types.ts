@@ -90,6 +90,7 @@ export interface PriceBreakdown {
   rushSurcharge: Money;
   profit: Money;
   finalPrice: Money;
+  minimumPriceApplied: boolean;
 }
 
 export interface PriceCalculationResult {
@@ -104,7 +105,7 @@ export class PricingDomainError extends Error {
   constructor(
     message: string,
     public code: string,
-    public statusCode: number = 400
+    public statusCode: number = 400,
   ) {
     super(message);
     this.name = 'PricingDomainError';

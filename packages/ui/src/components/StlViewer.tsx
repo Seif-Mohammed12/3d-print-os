@@ -9,6 +9,7 @@ import React, {
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Grid, Center } from '@react-three/drei';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
+import type * as THREE from 'three';
 
 import type { StlViewerProps, StlViewerRef, ViewerState } from './StlViewer.types';
 
@@ -25,11 +26,11 @@ function StlMesh({
   stlFile?: File;
   modelColor?: string;
   materialType?: 'standard' | 'normal' | 'wireframe';
-  onLoad?: (geometry: any) => void;
+  onLoad?: (geometry: THREE.BufferGeometry) => void;
   onError?: (error: Error) => void;
 }) {
-  const meshRef = useRef<any>(null);
-  const [geometry, setGeometry] = useState<any>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
+  const [geometry, setGeometry] = useState<THREE.BufferGeometry | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
@@ -120,6 +121,7 @@ function Scene({
       <ambientLight intensity={0.5} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <directionalLight position={[-10, -10, -5]} intensity={0.5} />
+      {showAxes && <axesHelper args={[100]} />}
       <OrbitControls
         enableRotate={enableControls.rotate}
         enableZoom={enableControls.zoom}

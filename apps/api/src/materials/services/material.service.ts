@@ -8,7 +8,10 @@ export class MaterialService {
   constructor(private repo: MaterialRepository) {}
 
   async create(
-    data: Omit<Material, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'price_per_kg_cents'> & { tenantId: string },
+    data: Omit<
+      Material,
+      'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'price_per_kg_cents'
+    > & { tenantId: string },
   ): Promise<Material> {
     return this.repo.create(data);
   }
@@ -27,7 +30,9 @@ export class MaterialService {
 
   async update(
     id: string,
-    data: Partial<Omit<Material, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'price_per_kg_cents'>>,
+    data: Partial<
+      Omit<Material, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'price_per_kg_cents'>
+    >,
     tenantId: string,
   ): Promise<Material> {
     const updated = await this.repo.update(id, data, tenantId);

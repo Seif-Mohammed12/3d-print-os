@@ -39,17 +39,11 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # Every library under packages/ and modules/, in dependency order. The apps import
+      # modules such as @3d-print-os/geometry from their built dist/, so typecheck, tests
+      # and the app builds need these first.
       - name: Build workspace packages
-        run: >
-          pnpm --filter @3d-print-os/shared-kernel
-          --filter @3d-print-os/contracts
-          --filter @3d-print-os/observability
-          --filter @3d-print-os/persistence
-          --filter @3d-print-os/messaging
-          --filter @3d-print-os/storage
-          --filter @3d-print-os/authz
-          --filter @3d-print-os/testing
-          run build
+        run: pnpm --filter "./packages/*" --filter "./modules/*" run build
 
       - name: Typecheck
         run: pnpm typecheck
