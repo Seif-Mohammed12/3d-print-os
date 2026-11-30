@@ -2,10 +2,25 @@ import type { Pool, PoolClient } from 'pg';
 
 import { withTenantSession } from '@3d-print-os/persistence';
 
-import type { RushSurcharge } from '../domain/types';
+import type { RushSurcharge, SurchargeType } from '../domain/types';
 import type { RushSurchargesRepository } from '../application/ports';
 
-function mapRow(row: any): RushSurcharge {
+/** Row shape of `pricing_rush_surcharges` as returned by `pg` (NUMERIC columns arrive as strings). */
+interface RushSurchargeRow {
+  id: string;
+  tenant_id: string;
+  shop_id: string | null;
+  tier_name: string;
+  hours_before_deadline: string | number;
+  surcharge_type: SurchargeType;
+  surcharge_value: string | number;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+function mapRow(row: RushSurchargeRow): RushSurcharge {
   return {
     id: row.id,
     tenantId: row.tenant_id,
@@ -31,7 +46,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
   async findByDeadline(
     tenantId: string,
     shopId: string | undefined,
-    hoursBeforeDeadline: number
+    hoursBeforeDeadline: number,
   ): Promise<RushSurcharge | null> {
     return this.withTenant(tenantId, async (client) => {
       const result = await client.query(
@@ -43,14 +58,16 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
            AND deleted_at IS NULL
          ORDER BY hours_before_deadline ASC
          LIMIT 1`,
-        [tenantId, shopId || null, hoursBeforeDeadline]
+        [tenantId, shopId || null, hoursBeforeDeadline],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
     });
   }
 
-  async create(surcharge: Omit<RushSurcharge, 'id' | 'createdAt' | 'updatedAt'>): Promise<RushSurcharge> {
+  async create(
+    surcharge: Omit<RushSurcharge, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<RushSurcharge> {
     return this.withTenant(surcharge.tenantId, async (client) => {
       const result = await client.query(
         `INSERT INTO pricing_rush_surcharges (
@@ -66,16 +83,20 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
           surcharge.surchargeType,
           surcharge.surchargeValue,
           surcharge.isActive,
-        ]
+        ],
       );
       return mapRow(result.rows[0]);
     });
   }
 
-  async update(id: string, tenantId: string, updates: Partial<RushSurcharge>): Promise<RushSurcharge> {
+  async update(
+    id: string,
+    tenantId: string,
+    updates: Partial<RushSurcharge>,
+  ): Promise<RushSurcharge> {
     return this.withTenant(tenantId, async (client) => {
       const fields: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       if (updates.tierName !== undefined) {
@@ -106,7 +127,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
         `UPDATE pricing_rush_surcharges SET ${fields.join(', ')}
          WHERE id = $${paramIndex++} AND tenant_id = $${paramIndex++} AND deleted_at IS NULL
          RETURNING *`,
-        values
+        values,
       );
       const row = result.rows[0];
       if (!row) {
@@ -117,12 +138,12 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
   }
 
   async delete(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_rush_surcharges
          SET deleted_at = now(), is_active = false
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -133,7 +154,7 @@ export class PostgresRushSurchargesRepository implements RushSurchargesRepositor
         `SELECT * FROM pricing_rush_surcharges
          WHERE tenant_id = $1 AND deleted_at IS NULL
          ORDER BY hours_before_deadline ASC`,
-        [tenantId]
+        [tenantId],
       );
       return result.rows.map(mapRow);
     });

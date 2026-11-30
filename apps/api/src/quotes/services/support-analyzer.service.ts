@@ -76,7 +76,8 @@ export class SupportAnalyzerService {
 
   analyzeSupportRegions(triangles: Triangle[]): SupportRegion[] {
     const faceNormals = this.geometryAnalyzer.analyzeGeometry(triangles).faceNormals;
-    const faceAreas = this.geometryAnalyzer.analyzeGeometry(triangles).surfaceAreaMm2 / triangles.length;
+    const faceAreas =
+      this.geometryAnalyzer.analyzeGeometry(triangles).surfaceAreaMm2 / triangles.length;
     const geometry = this.geometryAnalyzer.analyzeGeometry(triangles);
 
     const regions: SupportRegion[] = [];
@@ -145,10 +146,7 @@ export class SupportAnalyzerService {
     return 'high';
   }
 
-  private estimateRegionHeight(
-    boundingBox: { z: number },
-    normal: { z: number },
-  ): number {
+  private estimateRegionHeight(boundingBox: { z: number }, normal: { z: number }): number {
     // Estimate height based on normal direction
     // Steeper overhangs typically need more support height
     const angleFromVertical = Math.acos(normal.z) * (180 / Math.PI);

@@ -114,15 +114,18 @@ export class MLRepository {
   async createTrainingSample(
     data: Omit<TrainingSample, 'id' | 'created_at' | 'updated_at'>,
   ): Promise<TrainingSample> {
-    const result = await withTenantSession(this.pool, { tenantId: data.tenant_id }, async (client) => {
-      await assertTenantReferences(client, data.tenant_id, [
-        { table: 'shops', id: data.shop_id, field: 'shop_id' },
-        { table: 'quotes', id: data.quote_id, field: 'quote_id' },
-        { table: 'orders', id: data.order_id, field: 'order_id' },
-        { table: 'model_files', id: data.model_file_id, field: 'model_file_id' },
-      ]);
-      const insertResult = await client.query<TrainingSample>(
-        `INSERT INTO training_samples (
+    const result = await withTenantSession(
+      this.pool,
+      { tenantId: data.tenant_id },
+      async (client) => {
+        await assertTenantReferences(client, data.tenant_id, [
+          { table: 'shops', id: data.shop_id, field: 'shop_id' },
+          { table: 'quotes', id: data.quote_id, field: 'quote_id' },
+          { table: 'orders', id: data.order_id, field: 'order_id' },
+          { table: 'model_files', id: data.model_file_id, field: 'model_file_id' },
+        ]);
+        const insertResult = await client.query<TrainingSample>(
+          `INSERT INTO training_samples (
           tenant_id, shop_id, quote_id, order_id, model_file_id,
           volume_mm3, surface_area_mm2, bounding_box_x_mm, bounding_box_y_mm, bounding_box_z_mm,
           aspect_ratio_x, aspect_ratio_y, aspect_ratio_z, complexity_score, overhang_percentage,
@@ -136,59 +139,60 @@ export class MLRepository {
           customer_accepted, customer_rating, customer_feedback
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47)
         RETURNING *`,
-        [
-          data.tenant_id,
-          data.shop_id,
-          data.quote_id,
-          data.order_id,
-          data.model_file_id,
-          data.volume_mm3,
-          data.surface_area_mm2,
-          data.bounding_box_x_mm,
-          data.bounding_box_y_mm,
-          data.bounding_box_z_mm,
-          data.aspect_ratio_x,
-          data.aspect_ratio_y,
-          data.aspect_ratio_z,
-          data.complexity_score,
-          data.overhang_percentage,
-          data.support_volume_mm3,
-          data.hollow_volume_mm3,
-          data.wall_thickness_mm,
-          data.layer_height_mm,
-          data.infill_percentage,
-          data.print_speed_mm_per_s,
-          data.nozzle_diameter_mm,
-          data.material_type,
-          data.material_brand,
-          data.material_density_g_per_cm3,
-          data.material_color,
-          data.printer_technology,
-          data.printer_build_volume_x_mm,
-          data.printer_build_volume_y_mm,
-          data.printer_build_volume_z_mm,
-          data.printer_nozzle_diameter_mm,
-          data.quoted_price_cents,
-          data.quoted_time_minutes,
-          data.quoted_material_cost_cents,
-          data.quoted_machine_cost_cents,
-          data.actual_price_cents,
-          data.actual_print_time_minutes,
-          data.actual_material_cost_cents,
-          data.actual_machine_cost_cents,
-          data.actual_electricity_cost_cents,
-          data.did_fail,
-          data.failure_type,
-          data.failure_reason,
-          data.failure_stage,
-          data.customer_accepted,
-          data.customer_rating,
-          data.customer_feedback,
-        ],
-      );
+          [
+            data.tenant_id,
+            data.shop_id,
+            data.quote_id,
+            data.order_id,
+            data.model_file_id,
+            data.volume_mm3,
+            data.surface_area_mm2,
+            data.bounding_box_x_mm,
+            data.bounding_box_y_mm,
+            data.bounding_box_z_mm,
+            data.aspect_ratio_x,
+            data.aspect_ratio_y,
+            data.aspect_ratio_z,
+            data.complexity_score,
+            data.overhang_percentage,
+            data.support_volume_mm3,
+            data.hollow_volume_mm3,
+            data.wall_thickness_mm,
+            data.layer_height_mm,
+            data.infill_percentage,
+            data.print_speed_mm_per_s,
+            data.nozzle_diameter_mm,
+            data.material_type,
+            data.material_brand,
+            data.material_density_g_per_cm3,
+            data.material_color,
+            data.printer_technology,
+            data.printer_build_volume_x_mm,
+            data.printer_build_volume_y_mm,
+            data.printer_build_volume_z_mm,
+            data.printer_nozzle_diameter_mm,
+            data.quoted_price_cents,
+            data.quoted_time_minutes,
+            data.quoted_material_cost_cents,
+            data.quoted_machine_cost_cents,
+            data.actual_price_cents,
+            data.actual_print_time_minutes,
+            data.actual_material_cost_cents,
+            data.actual_machine_cost_cents,
+            data.actual_electricity_cost_cents,
+            data.did_fail,
+            data.failure_type,
+            data.failure_reason,
+            data.failure_stage,
+            data.customer_accepted,
+            data.customer_rating,
+            data.customer_feedback,
+          ],
+        );
 
-      return insertResult.rows[0];
-    });
+        return insertResult.rows[0];
+      },
+    );
 
     if (!result) {
       throw new Error('Failed to create training sample');
@@ -237,33 +241,37 @@ export class MLRepository {
   async createDatasetExport(
     data: Omit<DatasetExport, 'id' | 'created_at' | 'completed_at'>,
   ): Promise<DatasetExport> {
-    const result = await withTenantSession(this.pool, { tenantId: data.tenant_id }, async (client) => {
-      await assertTenantReferences(client, data.tenant_id, [
-        { table: 'shops', id: data.shop_id, field: 'shop_id' },
-      ]);
-      const insertResult = await client.query<DatasetExport>(
-        `INSERT INTO dataset_exports (tenant_id, shop_id, export_type, feature_version, date_range_start, date_range_end, sample_count, feature_count, file_path, file_format, file_size_bytes, status, error_message, created_by)
+    const result = await withTenantSession(
+      this.pool,
+      { tenantId: data.tenant_id },
+      async (client) => {
+        await assertTenantReferences(client, data.tenant_id, [
+          { table: 'shops', id: data.shop_id, field: 'shop_id' },
+        ]);
+        const insertResult = await client.query<DatasetExport>(
+          `INSERT INTO dataset_exports (tenant_id, shop_id, export_type, feature_version, date_range_start, date_range_end, sample_count, feature_count, file_path, file_format, file_size_bytes, status, error_message, created_by)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
-        [
-          data.tenant_id,
-          data.shop_id,
-          data.export_type,
-          data.feature_version,
-          data.date_range_start,
-          data.date_range_end,
-          data.sample_count,
-          data.feature_count,
-          data.file_path,
-          data.file_format,
-          data.file_size_bytes,
-          data.status,
-          data.error_message,
-          data.created_by,
-        ],
-      );
+          [
+            data.tenant_id,
+            data.shop_id,
+            data.export_type,
+            data.feature_version,
+            data.date_range_start,
+            data.date_range_end,
+            data.sample_count,
+            data.feature_count,
+            data.file_path,
+            data.file_format,
+            data.file_size_bytes,
+            data.status,
+            data.error_message,
+            data.created_by,
+          ],
+        );
 
-      return insertResult.rows[0];
-    });
+        return insertResult.rows[0];
+      },
+    );
 
     if (!result) {
       throw new Error('Failed to create dataset export');

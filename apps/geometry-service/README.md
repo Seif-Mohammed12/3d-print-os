@@ -5,6 +5,7 @@ Standalone Python service for analyzing STL files in the 3D Print OS platform.
 ## Overview
 
 This service provides comprehensive geometry analysis for 3D printed models, including:
+
 - **Dimensions**: Width, height, depth
 - **Volume**: 3D volume calculation
 - **Surface area**: Total surface area
@@ -24,9 +25,11 @@ This service provides comprehensive geometry analysis for 3D printed models, inc
 ## API Endpoints
 
 ### POST /api/v1/analyze
+
 Create a new geometry analysis request.
 
 **Request:**
+
 ```json
 {
   "model_file_id": "uuid",
@@ -39,9 +42,11 @@ Create a new geometry analysis request.
 **Response:** Analysis record with status `pending` (processing in background)
 
 ### POST /api/v1/analyze/upload
+
 Analyze an STL file uploaded directly (multipart/form-data).
 
 **Form fields:**
+
 - `file`: STL file
 - `model_file_id`: UUID
 - `tenant_id`: UUID
@@ -49,23 +54,29 @@ Analyze an STL file uploaded directly (multipart/form-data).
 **Response:** Complete analysis results
 
 ### GET /api/v1/analyze/{analysis_id}
+
 Get analysis results by ID.
 
 **Query params:**
+
 - `tenant_id`: UUID
 
 ### GET /api/v1/model/{model_file_id}
+
 Get latest analysis for a model file.
 
 **Query params:**
+
 - `tenant_id`: UUID
 
 ### GET /api/v1/health
+
 Health check endpoint.
 
 ## Installation
 
 ### Prerequisites
+
 - Python 3.11+
 - PostgreSQL 14+
 - pnpm (for monorepo integration)
@@ -240,6 +251,7 @@ CREATE TABLE geometry_analyses (
 ### Multi-Tenancy
 
 The service enforces tenant isolation:
+
 - All queries include `tenant_id` filter
 - Row Level Security (RLS) enabled on database
 - Tenant ID validated from request headers
@@ -258,16 +270,19 @@ The service enforces tenant isolation:
 ### Common Issues
 
 **Service fails to start:**
+
 - Check PostgreSQL connection string
 - Verify database migration was run
 - Check port availability
 
 **Analysis fails with "Storage fetch failed":**
+
 - Verify `STORAGE_BASE_URL` is configured
 - Check storage bucket permissions
 - Ensure storage service is accessible
 
 **Analysis fails with "exceeds maximum triangle count":**
+
 - Increase `MAX_TRIANGLES` limit
 - Consider simplifying mesh before upload
 

@@ -30,7 +30,13 @@ export class AnalyticsService {
     return this.repo.getProfitabilityAnalytics(tenantId, shopId);
   }
 
-  async getDailySummary(tenantId: string, shopId?: string, startDate?: Date, endDate?: Date, limit: number = 90) {
+  async getDailySummary(
+    tenantId: string,
+    shopId?: string,
+    startDate?: Date,
+    endDate?: Date,
+    limit: number = 90,
+  ) {
     return this.repo.getDailySummaryAnalytics(tenantId, shopId, startDate, endDate, limit);
   }
 }

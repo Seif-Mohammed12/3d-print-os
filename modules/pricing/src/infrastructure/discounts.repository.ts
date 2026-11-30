@@ -2,10 +2,31 @@ import type { Pool, PoolClient } from 'pg';
 
 import { withTenantSession } from '@3d-print-os/persistence';
 
-import type { Discount } from '../domain/types';
+import type { Discount, DiscountType } from '../domain/types';
 import type { DiscountsRepository } from '../application/ports';
 
-function mapRow(row: any): Discount {
+/** Row shape of `pricing_discounts` as returned by `pg` (NUMERIC columns arrive as strings). */
+interface DiscountRow {
+  id: string;
+  tenant_id: string;
+  shop_id: string | null;
+  code: string;
+  discount_type: DiscountType;
+  discount_value: string | number;
+  max_uses: number | null;
+  current_uses: string | number;
+  valid_from: Date;
+  valid_until: Date | null;
+  minimum_order_value: string | number | null;
+  applicable_materials: string[] | null;
+  applicable_printers: string[] | null;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+function mapRow(row: DiscountRow): Discount {
   return {
     id: row.id,
     tenantId: row.tenant_id,
@@ -41,7 +62,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
          WHERE tenant_id = $1 AND code = $2
            AND is_active = true AND deleted_at IS NULL
          LIMIT 1`,
-        [tenantId, code]
+        [tenantId, code],
       );
       const row = result.rows[0];
       return row ? mapRow(row) : null;
@@ -49,12 +70,12 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
   }
 
   async incrementUsage(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_discounts
          SET current_uses = current_uses + 1, updated_at = now()
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -82,7 +103,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
           discount.applicableMaterials,
           discount.applicablePrinters,
           discount.isActive,
-        ]
+        ],
       );
       return mapRow(result.rows[0]);
     });
@@ -91,7 +112,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
   async update(id: string, tenantId: string, updates: Partial<Discount>): Promise<Discount> {
     return this.withTenant(tenantId, async (client) => {
       const fields: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       if (updates.code !== undefined) {
@@ -142,7 +163,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
         `UPDATE pricing_discounts SET ${fields.join(', ')}
          WHERE id = $${paramIndex++} AND tenant_id = $${paramIndex++} AND deleted_at IS NULL
          RETURNING *`,
-        values
+        values,
       );
       const row = result.rows[0];
       if (!row) {
@@ -153,12 +174,12 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
   }
 
   async delete(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_discounts
          SET deleted_at = now(), is_active = false
          WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
-        [id, tenantId]
+        [id, tenantId],
       );
     });
   }
@@ -169,7 +190,7 @@ export class PostgresDiscountsRepository implements DiscountsRepository {
         `SELECT * FROM pricing_discounts
          WHERE tenant_id = $1 AND deleted_at IS NULL
          ORDER BY created_at DESC`,
-        [tenantId]
+        [tenantId],
       );
       return result.rows.map(mapRow);
     });
