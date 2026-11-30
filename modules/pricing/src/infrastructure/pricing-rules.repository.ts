@@ -261,7 +261,7 @@ export class PostgresPricingRulesRepository implements PricingRulesRepository {
   }
 
   async delete(id: string, tenantId: string): Promise<void> {
-    this.withTenant(tenantId, async (client) => {
+    await this.withTenant(tenantId, async (client) => {
       await client.query(
         `UPDATE pricing_rules
          SET deleted_at = now(), is_active = false
