@@ -5,7 +5,9 @@ import type { ModelUploadService } from '@3d-print-os/geometry';
 import type { ObjectStoragePort } from '@3d-print-os/storage';
 
 import { QuoteRepository } from './repositories/quote.repository';
+import { OrcaProfileController } from './orca-profile.controller';
 import { QuotesController } from './quotes.controller';
+import { OrcaProfileService } from './services/orca-profile.service';
 import { QuoteService } from './services/quote.service';
 import { SlicerClientService } from './services/slicer-client.service';
 import { PrintEstimatorService } from './services/print-estimator.service';
@@ -44,7 +46,7 @@ import { PrinterService } from '../printers/services/printer.service';
     PricingModule,
     PrintersModule,
   ],
-  controllers: [QuotesController],
+  controllers: [QuotesController, OrcaProfileController],
   providers: [
     // Triangle-based print preparation helpers (quotes themselves are priced by the slicer)
     GeometryAnalyzerService,
@@ -61,6 +63,12 @@ import { PrinterService } from '../printers/services/printer.service';
     PrintEstimatorService,
 
     SlicerClientService,
+    {
+      provide: OrcaProfileService,
+      inject: [SlicerClientService, PrinterService],
+      useFactory: (slicer: SlicerClientService, printers: PrinterService) =>
+        new OrcaProfileService(slicer, printers),
+    },
     {
       provide: 'QUOTE_REPOSITORY',
       inject: [DATABASE_POOL],

@@ -101,6 +101,19 @@ describe('buildSliceSettings', () => {
     expect(assumptions).toHaveLength(2);
   });
 
+  it('sends an uploaded OrcaSlicer profile as it is, without shop overrides or guesses', () => {
+    const orca = { machine: { a: '1' }, process: { b: '2' }, filament: { c: ['3'] } };
+    const { settings, assumptions } = buildSliceSettings({
+      printer: { ...printer, max_acceleration_mm_s2: null, slicer_overrides: { cooling: true } },
+      profile: { ...profile, orca_profile: { ...orca, source: {} } as typeof orca },
+      material,
+      quote,
+    });
+    expect(settings.orca_profile).toEqual(orca);
+    expect(settings.overrides).toEqual({});
+    expect(assumptions).toEqual([]);
+  });
+
   it('requires build volume and density', () => {
     expect(() =>
       buildSliceSettings({

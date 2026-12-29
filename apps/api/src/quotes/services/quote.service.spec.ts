@@ -156,6 +156,16 @@ describe('QuoteService.analyzeQuote quantity', () => {
     });
   });
 
+  it('prices an oversized model and tells staff to split it', async () => {
+    const { service, slicer, saved } = build({});
+    slicer.slice.mockResolvedValue({ ...slice, exceeds_build_volume: true });
+    await service.analyzeQuote('q1', TENANT, 'u1');
+    expect(saved[0]!.total_cents).toBeGreaterThan(0);
+    expect(saved[0]!.risk_factors).toContainEqual(
+      expect.objectContaining({ factor: 'oversized', severity: 'high' }),
+    );
+  });
+
   it('slices again when the stored price is no longer valid', async () => {
     const { service, slicer } = build({
       estimate_source: null,

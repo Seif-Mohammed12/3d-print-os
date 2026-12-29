@@ -16,3 +16,4 @@ Current:
 - `014_portal_instant_quotes.sql` — quote quantity/source/print quality, portal customer → CRM customer link, the shop's portal printer; deprecates `customer_quotes` / `customer_orders`
 - `015_embed_quoting.sql` � website quoter: per-shop embed settings (publishable key, allowed origins), anonymous visitor sessions, models/quotes owned by a session, `quotes.source = 'embed'`
 - `016_fix_document_numbers.sql` � quote/order number functions used the missing `shops.slug` and a wrong sequence lookup; now `CODE-YYYYMMDD-NNNN` from `shops.code`
+- `017_orca_profiles.sql`: the shop's uploaded OrcaSlicer profile per printer and material type (`printer_profiles.orca_profile`)

@@ -61,6 +61,8 @@ export interface PrinterProfile {
   post_process_steps: unknown[];
   infill_pattern: string | null;
   slicer_overrides: Record<string, unknown>;
+  /** Uploaded OrcaSlicer settings plus their `source` (migration 017). */
+  orca_profile?: Record<string, unknown> | null;
   is_default: boolean;
   is_active: boolean;
   created_at: Date;
@@ -110,6 +112,7 @@ const PROFILE_UPDATABLE_COLUMNS = [
   'post_process_steps',
   'infill_pattern',
   'slicer_overrides',
+  'orca_profile',
   'is_default',
   'is_active',
 ] as const satisfies ReadonlyArray<keyof PrinterProfile>;
@@ -458,7 +461,13 @@ export class PrinterRepository {
     printerId: string,
     data: Omit<
       PrinterProfile,
-      'id' | 'printer_id' | 'created_at' | 'updated_at' | 'infill_pattern' | 'slicer_overrides'
+      | 'id'
+      | 'printer_id'
+      | 'created_at'
+      | 'updated_at'
+      | 'infill_pattern'
+      | 'slicer_overrides'
+      | 'orca_profile'
     > &
       Partial<Pick<PrinterProfile, 'infill_pattern' | 'slicer_overrides'>>,
     tenantId: string,
@@ -548,7 +557,9 @@ export class PrinterRepository {
         }
         updates.push(`${column} = $${paramIndex}`);
         values.push(
-          column === 'post_process_steps' || column === 'slicer_overrides'
+          column === 'post_process_steps' ||
+            column === 'slicer_overrides' ||
+            (column === 'orca_profile' && value !== null)
             ? JSON.stringify(value)
             : value,
         );

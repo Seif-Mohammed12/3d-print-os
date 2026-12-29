@@ -183,9 +183,12 @@ export class QuoteService {
       filamentGrams: calibrated.filamentGrams,
       supportGrams: estimate.support_g,
       meshIsWatertight: slice.mesh_is_watertight,
+      exceedsBuildVolume: slice.exceeds_build_volume ?? false,
       assumptions: built.assumptions,
     });
     const [sizeX = 0, sizeY = 0, sizeZ = 0] = slice.orientation.size_mm;
+    // The profile itself is hundreds of settings; the quote only records that one was used.
+    const { orca_profile: orcaProfile, ...sliceSettings } = built.settings;
 
     const updated = await this.repo.saveAnalysis(quoteId, tenantId, {
       estimated_weight_grams: Math.round(calibrated.filamentGrams),
@@ -213,7 +216,10 @@ export class QuoteService {
       estimate_source: 'slicer',
       quantity,
       // A reused slice keeps the settings it was actually sliced with.
-      slice_result: reused ?? { ...slice, settings: built.settings },
+      slice_result: reused ?? {
+        ...slice,
+        settings: { ...sliceSettings, uploaded_profile: orcaProfile !== undefined },
+      },
       pricing_breakdown: {
         ...cost,
         pricing_rule_id: rule.id,

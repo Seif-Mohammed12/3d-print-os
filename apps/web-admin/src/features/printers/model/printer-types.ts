@@ -47,6 +47,28 @@ export type PrinterInput = {
   notes?: string;
 };
 
+export type OrcaProfileSource = {
+  printer_name: string;
+  process_name: string;
+  filament_name: string;
+  uploaded_at: string;
+};
+
+export type OrcaProfileSummary = {
+  printer_name: string;
+  process_name: string;
+  filament_name: string;
+  filament_type: string;
+  nozzle_diameter_mm: number;
+  bed_x_mm: number;
+  bed_y_mm: number;
+  max_height_mm: number;
+  layer_height_mm: number;
+  infill_percent: number;
+  wall_count: number;
+  density_g_cm3: number;
+};
+
 export type PrinterProfile = {
   id: string;
   printer_id: string;
@@ -63,6 +85,8 @@ export type PrinterProfile = {
   travel_speed_mm_per_min: Numeric | null;
   support_angle_degrees: Numeric | null;
   infill_pattern: string | null;
+  /** Set when an uploaded OrcaSlicer profile decides how quotes are sliced. */
+  orca_profile: OrcaProfileSource | null;
   is_default: boolean;
   is_active: boolean;
 };

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import type { AppConfig } from '../../config/configuration';
 import { APP_CONFIG } from '../../config/tokens';
 import { AppError } from '../../shared/errors/app.error';
-import type { OrientationMode, SliceSettings } from '../domain/slice-settings';
+import type { OrcaProfile, OrientationMode, SliceSettings } from '../domain/slice-settings';
 
 export type SliceFeatureUsage = { feature: string; filament_mm: number; grams: number };
 
@@ -36,7 +36,33 @@ export type SliceResult = {
   candidates: SliceCandidate[];
   mesh_volume_mm3: number;
   mesh_is_watertight: boolean;
+  /** Bigger than the printer in every orientation; priced in one piece all the same. */
+  exceeds_build_volume?: boolean;
+  build_volume_mm?: number[];
   warnings: string[];
+};
+
+/** Every setting in an OrcaSlicer file, by name. */
+export type OrcaSettings = Record<string, string | string[]>;
+
+export type OrcaProfileSummary = {
+  printer_name: string;
+  process_name: string;
+  filament_name: string;
+  filament_type: string;
+  nozzle_diameter_mm: number;
+  bed_x_mm: number;
+  bed_y_mm: number;
+  max_height_mm: number;
+  layer_height_mm: number;
+  infill_percent: number;
+  wall_count: number;
+  top_layers: number;
+  bottom_layers: number;
+  nozzle_temp_c: number;
+  bed_temp_c: number;
+  density_g_cm3: number;
+  supports_enabled: boolean;
 };
 
 export type SliceRequest = {
@@ -73,6 +99,7 @@ const UNPROCESSABLE: Record<string, string> = {
   limit_exceeded: 'quote.invalid_model',
   slicing_failed: 'quote.slicing_failed',
   gcode_parse_failed: 'quote.slicing_failed',
+  invalid_orca_profile: 'printer.invalid_orca_profile',
 };
 
 @Injectable()
@@ -85,26 +112,33 @@ export class SlicerClientService {
   ) {}
 
   async slice(request: SliceRequest): Promise<SliceResult> {
+    return this.post<SliceResult>('/slice', {
+      tenant_id: request.tenantId,
+      model_file_id: request.modelFileId,
+      download_url: request.downloadUrl,
+      file_type: request.fileType,
+      settings: request.settings,
+      orientation: { mode: request.orientation },
+      selection: request.selection,
+    });
+  }
+
+  /** Read an uploaded OrcaSlicer profile; the service also slices a test cube with it. */
+  async checkOrcaProfile(
+    settings: OrcaSettings,
+  ): Promise<{ profile: OrcaProfile; summary: OrcaProfileSummary }> {
+    return this.post('/slice/orca-profile', { settings });
+  }
+
+  private async post<T>(path: string, body: unknown): Promise<T> {
     try {
       const response = await firstValueFrom(
-        this.http.post<SliceResult>(
-          `${this.config.geometryServiceUrl}/slice`,
-          {
-            tenant_id: request.tenantId,
-            model_file_id: request.modelFileId,
-            download_url: request.downloadUrl,
-            file_type: request.fileType,
-            settings: request.settings,
-            orientation: { mode: request.orientation },
-            selection: request.selection,
-          },
-          {
-            timeout: this.config.sliceTimeoutMs,
-            ...(this.config.geometryServiceKey
-              ? { headers: { 'X-Service-Key': this.config.geometryServiceKey } }
-              : {}),
-          },
-        ),
+        this.http.post<T>(`${this.config.geometryServiceUrl}${path}`, body, {
+          timeout: this.config.sliceTimeoutMs,
+          ...(this.config.geometryServiceKey
+            ? { headers: { 'X-Service-Key': this.config.geometryServiceKey } }
+            : {}),
+        }),
       );
       return response.data;
     } catch (error) {

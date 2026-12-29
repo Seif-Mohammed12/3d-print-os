@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Layers, Plus } from 'lucide-react';
+import { ArrowLeft, FileUp, Layers, Plus } from 'lucide-react';
 
+import { OrcaProfileDialog } from '../../features/printers/components/orca-profile-dialog';
 import { PrinterDialog, ProfileDialog } from '../../features/printers/components/printer-dialogs';
 import {
   usePrinter,
@@ -50,6 +51,7 @@ export function PrinterDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [profile, setProfile] = useState<PrinterProfile | undefined>();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [orcaOpen, setOrcaOpen] = useState(false);
 
   if (printer.isLoading) {
     return <Skeleton className="h-64 w-full" />;
@@ -92,7 +94,15 @@ export function PrinterDetailPage() {
             {p.location ? ` · ${p.location}` : ''}
           </p>
         </div>
-        <Button onClick={() => setEditOpen(true)}>Edit printer</Button>
+        <div className="flex flex-wrap gap-2">
+          {p.technology === 'FDM' && (
+            <Button onClick={() => setOrcaOpen(true)}>
+              <FileUp className="h-4 w-4" />
+              Upload OrcaSlicer profile
+            </Button>
+          )}
+          <Button onClick={() => setEditOpen(true)}>Edit printer</Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -139,6 +149,7 @@ export function PrinterDetailPage() {
                           Default
                         </Badge>
                       )}
+                      {row.orca_profile && <Badge className="ms-1">OrcaSlicer</Badge>}
                     </TD>
                     <TD>{row.material_type}</TD>
                     <TD className="tabular hidden sm:table-cell">
@@ -219,6 +230,7 @@ export function PrinterDetailPage() {
       </div>
 
       <PrinterDialog open={editOpen} onClose={() => setEditOpen(false)} printer={p} />
+      <OrcaProfileDialog open={orcaOpen} onClose={() => setOrcaOpen(false)} printer={p} />
       <ProfileDialog
         open={profileOpen}
         onClose={() => setProfileOpen(false)}

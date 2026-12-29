@@ -4,7 +4,7 @@ import { getErrorMessage } from '../../../shared/api/api-error-handler';
 import { Button, Dialog, ErrorNotice, Field, Input, Select, Textarea } from '../../../shared/ui';
 import { MATERIAL_TYPES } from '../../materials/model/material-types';
 import { useDefaultShopId } from '../../shop/hooks/use-shop';
-import { useSavePrinter, useSaveProfile } from '../hooks/use-printers';
+import { useRemoveOrcaProfile, useSavePrinter, useSaveProfile } from '../hooks/use-printers';
 import {
   INFILL_PATTERNS,
   PRINTER_STATUS_LABEL,
@@ -286,6 +286,7 @@ export function ProfileDialog({
   profile?: PrinterProfile;
 }) {
   const save = useSaveProfile(printerId, profile?.id);
+  const removeOrca = useRemoveOrcaProfile();
   const [form, setForm] = useState({
     name: '',
     materialType: 'PLA',
@@ -308,6 +309,7 @@ export function ProfileDialog({
       return;
     }
     save.reset();
+    removeOrca.reset();
     setForm({
       name: profile?.name ?? '',
       materialType: profile?.material_type ?? 'PLA',
@@ -381,6 +383,26 @@ export function ProfileDialog({
         </>
       }
     >
+      {profile?.orca_profile && (
+        <div className="mb-4 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm">
+          <p className="text-foreground">
+            Quotes use your uploaded OrcaSlicer profile
+            {profile.orca_profile.process_name ? ` “${profile.orca_profile.process_name}”` : ''}.
+            Below, only layer height and infill still apply.
+          </p>
+          <Button
+            size="sm"
+            className="mt-2"
+            loading={removeOrca.isPending}
+            onClick={() => removeOrca.mutate(profile.id, { onSuccess: onClose })}
+          >
+            Stop using it
+          </Button>
+          {removeOrca.error && (
+            <ErrorNotice className="mt-2" message={getErrorMessage(removeOrca.error)} />
+          )}
+        </div>
+      )}
       <form id="profile-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-3">
         <Field label="Material type">
           {(p) => (

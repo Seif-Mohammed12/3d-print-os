@@ -96,6 +96,9 @@ class SliceSettings(BaseModel):
     filament: FilamentSettings = Field(default_factory=FilamentSettings)
     # Extra tuned slicer keys; only allowlisted keys are accepted (see config_builder).
     overrides: dict[str, OverrideValue] = Field(default_factory=dict)
+    # The shop's uploaded OrcaSlicer profile (see orca_profile). It decides the machine and
+    # filament settings; layer height, infill and supports still come from `process`.
+    orca_profile: Optional[dict[str, dict[str, Union[str, list[str]]]]] = None
 
 
 class OrientationMode(str, Enum):
@@ -191,4 +194,13 @@ class SliceResponse(BaseModel):
     candidates: list[CandidateResult]
     mesh_volume_mm3: float
     mesh_is_watertight: bool
+    # Bigger than the printer in every orientation tried: priced as if the printer were larger.
+    exceeds_build_volume: bool = False
+    build_volume_mm: list[float]
     warnings: list[str]
+
+
+class OrcaProfileRequest(BaseModel):
+    """Every setting found in a sliced G-code or project file."""
+
+    settings: dict[str, Union[str, list[str]]] = Field(..., max_length=3000)
