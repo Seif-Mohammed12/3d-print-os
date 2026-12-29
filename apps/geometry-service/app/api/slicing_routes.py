@@ -8,8 +8,14 @@ from app.config import settings
 from app.exceptions import AnalysisLimitExceededError, SlicingFailedError, StorageError
 from app.slicing.config_builder import SliceConfigError
 from app.slicing.engine import PrusaSlicerEngine, load_mesh
-from app.slicing.models import SliceRequest, SliceResponse, SliceUploadRequest
+from app.slicing.models import (
+    OrcaProfileRequest,
+    SliceRequest,
+    SliceResponse,
+    SliceUploadRequest,
+)
 from app.slicing.orca import OrcaSlicerEngine
+from app.slicing.orca_profile import ReadProfile
 from app.storage.client import StorageClient
 
 router = APIRouter(prefix="/slice", tags=["slicing"])
@@ -64,6 +70,26 @@ async def slice_stored_model(request: SliceRequest) -> SliceResponse:
         orientation=result.orientation.label,
     )
     return result
+
+
+@router.post("/orca-profile", response_model=ReadProfile)
+async def check_orca_profile(request: OrcaProfileRequest) -> ReadProfile:
+    """Read the settings of an OrcaSlicer file, and check a test cube slices with them."""
+    if not isinstance(engine, OrcaSlicerEngine):
+        raise SlicingFailedError(
+            "Uploaded profiles need OrcaSlicer, and this server is using PrusaSlicer",
+            code="invalid_orca_profile",
+        )
+    try:
+        return await asyncio.to_thread(engine.check_profile, request.settings)
+    except SliceConfigError as exc:
+        raise SlicingFailedError(str(exc), code="invalid_orca_profile") from exc
+    except SlicingFailedError as exc:
+        raise SlicingFailedError(
+            "OrcaSlicer could not slice a test cube with that profile",
+            code="invalid_orca_profile",
+            details=exc.details,
+        ) from exc
 
 
 @router.post("/upload", response_model=SliceResponse)

@@ -228,8 +228,14 @@ class TestRealSlicing:
         assert len(auto.candidates) > 1
         assert auto.orientation.score <= as_is.orientation.score
 
-    def test_too_large_model_is_rejected(self):
-        mesh = trimesh.creation.box((400, 400, 400))
+    def test_model_bigger_than_the_printer_is_priced_and_flagged(self):
+        mesh = trimesh.creation.box((300, 40, 10))
+        result = self.engine.slice(mesh, _settings(), OrientationRequest(), SelectionWeights())
+        assert result.exceeds_build_volume
+        assert result.estimate.filament_g > 0
+
+    def test_model_in_the_wrong_units_is_rejected(self):
+        mesh = trimesh.creation.box((4000, 400, 400))
         with pytest.raises(SlicingFailedError) as info:
             self.engine.slice(mesh, _settings(), OrientationRequest(), SelectionWeights())
         assert info.value.code == "model_too_large"

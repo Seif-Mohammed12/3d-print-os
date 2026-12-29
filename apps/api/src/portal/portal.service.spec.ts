@@ -72,6 +72,7 @@ function quoteRow(overrides: Partial<PortalQuoteRow> = {}): PortalQuoteRow {
     bounding_box_x_mm: '40.00',
     bounding_box_y_mm: '30.00',
     bounding_box_z_mm: '12.50',
+    exceeds_build_volume: false,
     customer_notes: null,
     expires_at: new Date(Date.now() + 3_600_000),
     created_at: new Date('2026-10-21T10:00:00Z'),

@@ -11,7 +11,13 @@ import {
   UpdatePrinterDto,
   UpdatePrinterProfileDto,
 } from './dto/printer.dto';
+import type { PrinterProfile } from './repositories/printer.repository';
 import { PrinterService } from './services/printer.service';
+
+/** An uploaded OrcaSlicer profile is hundreds of settings; pages only need to know whose. */
+function profileView(profile: PrinterProfile) {
+  return { ...profile, orca_profile: profile.orca_profile?.source ?? null };
+}
 
 @Controller('printers')
 export class PrintersController {
@@ -163,7 +169,7 @@ export class PrintersController {
       },
       auth.tenantId,
     );
-    return { data: profile };
+    return { data: profileView(profile) };
   }
 
   @Get(':printerId/profiles')
@@ -172,7 +178,7 @@ export class PrintersController {
     @CurrentAuth() auth: RequestAuthContext,
   ) {
     const profiles = await this.printerService.getProfilesByPrinter(printerId, auth.tenantId);
-    return { data: profiles };
+    return { data: profiles.map(profileView) };
   }
 
   @Patch('profiles/:profileId')
@@ -211,7 +217,7 @@ export class PrintersController {
       },
       auth.tenantId,
     );
-    return { data: profile };
+    return { data: profileView(profile) };
   }
 
   @Delete('profiles/:profileId')

@@ -50,6 +50,12 @@ logger = structlog.get_logger(__name__)
 
 _STDERR_TAIL_CHARS = 600
 
+# Models bigger than the printer are still priced, up to this size on any side. Past it the file
+# is almost certainly in the wrong units.
+_MAX_OVERSIZE_MM = 2000
+# Room around an oversized model for brim, skirt and supports.
+_OVERSIZE_MARGIN_MM = 100
+
 
 @dataclass(frozen=True)
 class SliceOutput:
@@ -215,6 +221,7 @@ class PrusaSlicerEngine:
     ) -> SliceResponse:
         config = self._prepare(settings)
         machine = settings.machine
+        build_volume = [machine.bed_x_mm, machine.bed_y_mm, machine.max_height_mm]
         bed_center = (machine.bed_x_mm / 2, machine.bed_y_mm / 2)
 
         warnings: list[str] = []
@@ -224,6 +231,7 @@ class PrusaSlicerEngine:
         candidates = self._candidates(mesh, orientation)
         results: list[CandidateResult] = []
         jobs: list[tuple[int, trimesh.Trimesh]] = []
+        too_big: list[tuple[int, trimesh.Trimesh]] = []
         for candidate in candidates:
             rotated = apply_rotation(mesh, candidate.rotation)
             fits, spin = fit_on_bed(rotated, machine.bed_x_mm, machine.bed_y_mm, machine.max_height_mm)
@@ -242,14 +250,35 @@ class PrusaSlicerEngine:
                     ),
                 )
             )
-            if fits:
-                jobs.append((len(results) - 1, rotated))
+            (jobs if fits else too_big).append((len(results) - 1, rotated))
 
-        if not jobs:
-            raise SlicingFailedError(
-                "Model does not fit the printer's build volume in any orientation tried",
-                code="model_too_large",
-                details={"candidates": [r.model_dump() for r in results]},
+        exceeds_build_volume = not jobs
+        if exceeds_build_volume:
+            # Price it as if the printer were big enough, and say so.
+            sides = np.max([rotated.extents for _, rotated in too_big], axis=0)
+            if max(sides) > _MAX_OVERSIZE_MM:
+                raise SlicingFailedError(
+                    f"Model is {max(sides) / 1000:.1f} m long; check the units it was exported in",
+                    code="model_too_large",
+                    details={"candidates": [r.model_dump() for r in results]},
+                )
+            bed_x, bed_y, height = (float(v) + 2 * _OVERSIZE_MARGIN_MM for v in sides)
+            settings = settings.model_copy(
+                update={
+                    "machine": machine.model_copy(
+                        update={"bed_x_mm": bed_x, "bed_y_mm": bed_y, "max_height_mm": height}
+                    )
+                }
+            )
+            config = self._prepare(settings)
+            bed_center = (bed_x / 2, bed_y / 2)
+            jobs = too_big
+            for result in results:
+                result.error = None
+            volume = " x ".join(f"{v:g}" for v in build_volume)
+            warnings.append(
+                f"Bigger than the printer's build volume ({volume} mm). Priced in one piece; "
+                "it may need to be split into parts"
             )
 
         slicer_info: Optional[SlicerInfo] = None
@@ -332,5 +361,7 @@ class PrusaSlicerEngine:
             candidates=results,
             mesh_volume_mm3=round(float(abs(mesh.volume)), 3) if mesh.is_volume else 0.0,
             mesh_is_watertight=bool(mesh.is_watertight),
+            exceeds_build_volume=exceeds_build_volume,
+            build_volume_mm=build_volume,
             warnings=warnings,
         )

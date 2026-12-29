@@ -37,6 +37,30 @@ risk factors.
 (`apps/geometry-service/app/slicing/config_builder.py`); keys like `post_process` or `start_gcode`
 are rejected because they can run commands or inject G-code.
 
+## Using the shop's own OrcaSlicer profile
+
+On the printer's page, **Upload OrcaSlicer profile** takes any G-code sliced with the shop's settings,
+or a saved project (`.3mf`). Both hold every setting in full; exported presets (`.json`) don't,
+because they inherit from others. The browser reads only the settings, and the geometry service
+keeps only the ones it knows (`orca_profile.py`): never G-code, scripts, hosts or keys. It also
+slices a test cube before anything is saved.
+
+The profile is stored per printer and material type (`printer_profiles.orca_profile`, migration
+017). It decides everything, including machine limits, bed size, nozzle and filament density, except:
+
+- **Layer height:** the customer's Draft / Standard / Fine choice, or the staff quote's value.
+- **Infill:** the staff quote's value when one is set; otherwise the profile's.
+- **Supports:** on wherever a part needs them, unless the staff quote turns them off.
+
+Upload again after changing the profile in OrcaSlicer. Quotes already priced keep their price.
+
+## Models bigger than the printer
+
+A model that doesn't fit in any orientation is sliced as if the printer were large enough and
+priced in one piece. The customer sees that it's bigger than the build plate and may need to be
+split; staff see an `oversized` risk factor. Anything over 2 m is refused, since the file is almost
+certainly in the wrong units.
+
 ## Calibration against real prints
 
 The slicer's time estimate drifts from real machines (input shaping, pressure advance, firmware
@@ -124,10 +148,10 @@ SLICER_EXECUTABLE="C:\Program Files\Prusa3D\PrusaSlicer\prusa-slicer-console.exe
 ```
 
 To slice with OrcaSlicer instead, set `SLICER_ENGINE=orca` and point `SLICER_EXECUTABLE` at
-`orca-slicer`. Quotes then follow `apps/geometry-service/app/slicing/orca_base.json` (the shop's
-own Orca settings) for speeds, shells, patterns, supports and brim; the printer profile's values
-for those are ignored. Layer height, infill, supports on/off, the printer's size and limits, and
-the material still come from the quote. Update the file when the Orca profile changes.
+`orca-slicer`, then upload the shop's profile (next section). Without an upload, quotes follow
+`apps/geometry-service/app/slicing/orca_base.json` for speeds, shells, patterns, supports and brim;
+layer height, infill, supports on/off, the printer's size and limits, and the material still come
+from the quote.
 
 API env: `GEOMETRY_SERVICE_URL=http://localhost:8000/api/v1`. Geometry service env:
 `SLICER_ALLOWED_DOWNLOAD_HOSTS=<project>.supabase.co`.

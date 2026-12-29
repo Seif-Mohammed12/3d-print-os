@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import trimesh
 
-from app.slicing import orca
+from app.slicing import orca_profile
 from app.slicing.config_builder import SliceConfigError
 from app.slicing.gcode_parser import parse_gcode_lines
 from app.slicing.models import (
@@ -53,7 +53,7 @@ class TestOrcaProfiles:
         assert profiles["machine"]["printable_area"] == ["0x0", "235x0", "235x235", "0x235"]
 
     def test_process_settings_follow_the_shop_profile(self):
-        base = orca._base()["process"]
+        base = orca_profile.base_profile()["process"]
         process = build_orca_profiles(
             _settings(perimeters=9, top_layers=9, perimeter_speed=9, support_threshold_deg=65)
         )["process"]
@@ -67,7 +67,7 @@ class TestOrcaProfiles:
             build_orca_profiles(settings)
 
     def test_settings_not_given_come_from_the_shop_base(self):
-        base = json.loads(orca._BASE.read_text(encoding="utf-8"))
+        base = json.loads(orca_profile._BASE.read_text(encoding="utf-8"))
         profiles = build_orca_profiles(_settings())
         for key in ("sparse_infill_density", "support_threshold_angle", "outer_wall_speed"):
             assert profiles["process"][key] == base["process"][key]
@@ -101,7 +101,7 @@ class TestOrcaProfiles:
             build_orca_profiles(_settings(layer_height_mm=0.6))
 
     def test_base_holds_no_gcode_hosts_or_secrets(self):
-        keys = [k for section in orca._base().values() for k in section]
+        keys = [k for section in orca_profile.base_profile().values() for k in section]
         assert not [
             k
             for k in keys

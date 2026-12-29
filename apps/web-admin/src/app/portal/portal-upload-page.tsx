@@ -7,6 +7,7 @@ import { LazyModelPreview as ModelPreview } from '../../features/models/componen
 import type { ModelSize } from '../../features/models/components/model-preview';
 import { useModelUpload } from '../../features/models/hooks/use-model-upload';
 import type { PortalQuote, PrintQuality } from '../../features/portal/api/portal-api';
+import { OversizeNotice } from '../../features/portal/components/oversize-notice';
 import { QuoteChoices } from '../../features/portal/components/quote-choices';
 import { useLiveQuote } from '../../features/portal/hooks/use-live-quote';
 import { useAcceptQuote, usePortalQuoteOptions } from '../../features/portal/hooks/use-portal';
@@ -263,6 +264,9 @@ export function PortalUploadPage() {
                         'Tax included'
                       )}
                     </p>
+                    {hasPrice && quote.exceeds_build_volume && (
+                      <OversizeNotice printer={options.data.printer} />
+                    )}
                     {hasPrice && (
                       <div className={cn('mt-3', live.pricing && 'opacity-40')}>
                         <DetailList

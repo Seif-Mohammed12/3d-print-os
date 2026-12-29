@@ -24,6 +24,12 @@ export type SlicePrinterInput = {
   slicer_overrides?: Record<string, unknown> | null;
 };
 
+/** Uploaded OrcaSlicer settings as the geometry service returned them. */
+export type OrcaProfile = Record<
+  'machine' | 'process' | 'filament',
+  Record<string, string | string[]>
+>;
+
 export type SliceProfileInput = {
   layer_height_mm: Numeric;
   infill_percentage: Numeric;
@@ -37,6 +43,8 @@ export type SliceProfileInput = {
   support_angle_degrees: Numeric;
   infill_pattern?: string | null;
   slicer_overrides?: Record<string, unknown> | null;
+  /** When set, it decides everything but layer height, infill and whether supports are on. */
+  orca_profile?: OrcaProfile | null;
 };
 
 export type SliceMaterialInput = {
@@ -88,6 +96,7 @@ export type SliceSettings = {
     bed_temp_c: number;
   };
   overrides: Record<string, unknown>;
+  orca_profile?: OrcaProfile;
 };
 
 export type BuiltSliceSettings = {
@@ -249,6 +258,14 @@ export function buildSliceSettings(input: {
       ...(profile?.slicer_overrides ?? {}),
     },
   };
+
+  if (profile?.orca_profile) {
+    const { machine, process, filament } = profile.orca_profile;
+    settings.orca_profile = { machine, process, filament };
+    // The profile already holds these, exactly as the shop prints.
+    settings.overrides = {};
+    return { settings, assumptions: [] };
+  }
 
   return { settings, assumptions };
 }

@@ -47,6 +47,13 @@ export const QUOTE_SELECT = `SELECT q.id, q.quote_number, q.status, q.estimate_s
     q.currency, q.quantity, q.print_quality, q.estimated_time_minutes, q.estimated_weight_grams,
     q.bounding_box_x_mm, q.bounding_box_y_mm, q.bounding_box_z_mm, q.customer_notes,
     q.expires_at, q.created_at,
+    COALESCE(q.estimate_source = 'slicer' AND NOT (
+      q.bounding_box_z_mm <= pr.build_volume_z_mm AND (
+        (q.bounding_box_x_mm <= pr.build_volume_x_mm AND q.bounding_box_y_mm <= pr.build_volume_y_mm)
+        OR
+        (q.bounding_box_y_mm <= pr.build_volume_x_mm AND q.bounding_box_x_mm <= pr.build_volume_y_mm)
+      )
+    ), false) AS exceeds_build_volume,
     mf.original_filename AS model_filename,
     m.id AS material_id, m.name AS material_name, m.material_type,
     m.color AS material_color, m.color_code AS material_color_code,
@@ -54,6 +61,7 @@ export const QUOTE_SELECT = `SELECT q.id, q.quote_number, q.status, q.estimate_s
   FROM quotes q
   LEFT JOIN model_files mf ON mf.id = q.model_id AND mf.tenant_id = q.tenant_id
   LEFT JOIN materials m ON m.id = q.material_id AND m.tenant_id = q.tenant_id
+  LEFT JOIN printers pr ON pr.id = q.printer_id AND pr.tenant_id = q.tenant_id
   LEFT JOIN LATERAL (
     SELECT id, order_number FROM orders
     WHERE quote_id = q.id AND tenant_id = q.tenant_id

@@ -64,6 +64,7 @@ export type PortalQuoteRow = {
   bounding_box_x_mm: Numeric;
   bounding_box_y_mm: Numeric;
   bounding_box_z_mm: Numeric;
+  exceeds_build_volume: boolean;
   customer_notes: string | null;
   expires_at: Date | string | null;
   created_at: Date | string;
@@ -101,6 +102,8 @@ export type PortalQuoteView = {
   /** Per copy. */
   weight_grams: number | null;
   dimensions_mm: { x: number; y: number; z: number } | null;
+  /** Too big for the printer in one piece: priced, but the shop may have to split it. */
+  exceeds_build_volume: boolean;
   notes: string | null;
   expires_at: string | null;
   created_at: string;
@@ -158,6 +161,7 @@ export function toPortalQuote(row: PortalQuoteRow, now: Date = new Date()): Port
     print_time_minutes: priced ? row.estimated_time_minutes : null,
     weight_grams: priced ? row.estimated_weight_grams : null,
     dimensions_mm: priced && x !== null && y !== null && z !== null ? { x, y, z } : null,
+    exceeds_build_volume: priced && row.exceeds_build_volume,
     notes: row.customer_notes,
     expires_at: iso(row.expires_at),
     created_at: iso(row.created_at) as string,

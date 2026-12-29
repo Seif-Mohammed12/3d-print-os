@@ -9,6 +9,7 @@ export type SliceRiskInput = {
   filamentGrams: number;
   supportGrams: number;
   meshIsWatertight: boolean;
+  exceedsBuildVolume?: boolean;
   /** Shop data that was missing and replaced by defaults. */
   assumptions: string[];
 };
@@ -26,6 +27,13 @@ export function assessSliceRisk(input: SliceRiskInput): {
   const hours = input.printTimeSeconds / 3600;
   const supportShare = input.filamentGrams > 0 ? input.supportGrams / input.filamentGrams : 0;
 
+  if (input.exceedsBuildVolume) {
+    riskFactors.push({
+      factor: 'oversized',
+      severity: 'high',
+      description: 'Too big for this printer in one piece; split it before printing',
+    });
+  }
   if (!input.meshIsWatertight) {
     riskFactors.push({
       factor: 'non_watertight',

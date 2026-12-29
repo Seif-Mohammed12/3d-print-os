@@ -18,6 +18,7 @@ import { PortalController } from '../portal/portal.controller';
 import { PricingController } from '../pricing/pricing.controller';
 import { PrintersController } from '../printers/printers.controller';
 import { PrintPreparationController } from '../quotes/print-preparation.controller';
+import { OrcaProfileController } from '../quotes/orca-profile.controller';
 import { QuotesController } from '../quotes/quotes.controller';
 import { TenancyController } from '../tenancy/tenancy.controller';
 import { AuthController } from './auth.controller';
@@ -44,6 +45,7 @@ const CONTROLLERS: ControllerClass[] = [
   PrintersController,
   PrintPreparationController,
   QuotesController,
+  OrcaProfileController,
   TenancyController,
 ];
 

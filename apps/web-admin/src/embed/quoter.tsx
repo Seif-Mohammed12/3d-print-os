@@ -9,6 +9,7 @@ import type {
   PortalQuoteOptions,
   PrintQuality,
 } from '../features/portal/api/portal-api';
+import { OversizeNotice } from '../features/portal/components/oversize-notice';
 import { QuoteChoices } from '../features/portal/components/quote-choices';
 import { type LiveQuoteApi, useLiveQuote } from '../features/portal/hooks/use-live-quote';
 import { ApiError, getErrorMessage } from '../shared/api/api-error-handler';
@@ -322,6 +323,9 @@ export function Quoter({ client, config }: { client: EmbedClient; config: EmbedC
                     'Tax included'
                   )}
                 </p>
+                {hasPrice && quote.exceeds_build_volume && (
+                  <OversizeNotice printer={options.printer} />
+                )}
                 {hasPrice && (
                   <div className={cn('mt-3', live.pricing && 'opacity-40')}>
                     <DetailList

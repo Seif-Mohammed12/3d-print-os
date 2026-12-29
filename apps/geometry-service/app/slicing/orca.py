@@ -1,9 +1,11 @@
 """Slice with OrcaSlicer instead of PrusaSlicer.
 
-Quotes follow `orca_base.json`, the settings the shop really prints with (no G-code, hosts or
-scripts). The caller only sets what varies per quote or machine: layer height, infill, supports
-on or off, the printer's size and limits, and the material. Its speeds, shells, patterns, support
-style and brim are ignored; `overrides` still apply.
+With an uploaded profile (`settings.orca_profile`) quotes follow it exactly; the caller only sets
+layer height, infill and whether supports are allowed.
+
+Without one, quotes follow `orca_base.json`, a copy of settings the shop once printed with (no
+G-code, hosts or scripts). The caller then also sets the printer's size and limits, and the
+material. Its speeds, shells, patterns, support style and brim are ignored; `overrides` apply.
 
 Orientation is chosen exactly as for PrusaSlicer. Orca's own `--orient` is quicker but was dearer
 than the best of four by over 3% on a third of real models above the minimum price.
@@ -13,8 +15,6 @@ import copy
 import json
 import os
 import tempfile
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import trimesh
@@ -25,12 +25,23 @@ from app.slicing.config_builder import (
 )
 from app.slicing.engine import PrusaSlicerEngine, SliceOutput
 from app.slicing.models import (
+    MachineSettings,
+    OrientationMode,
+    OrientationRequest,
+    SelectionWeights,
+    SliceResponse,
     SliceSettings,
     SlicerInfo,
     SupportMode,
 )
-
-_BASE = Path(__file__).with_name("orca_base.json")
+from app.slicing.orca_profile import (
+    RawValue,
+    ReadProfile,
+    base_profile,
+    bed_size,
+    keep_known,
+    read_profile,
+)
 
 # Caller override -> (section, Orca keys). Anything else allowed for PrusaSlicer has no exact
 # Orca equivalent and is refused rather than quietly mispriced.
@@ -77,23 +88,48 @@ _OVERRIDES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
-@lru_cache(maxsize=1)
-def _base() -> dict[str, dict[str, Any]]:
-    return json.loads(_BASE.read_text(encoding="utf-8"))
-
-
 def _fmt(value: float) -> str:
     return f"{value:.6g}"
 
 
+def _use_shop_printer_and_material(
+    machine: dict[str, Any], filament: dict[str, Any], settings: SliceSettings
+) -> None:
+    m, f = settings.machine, settings.filament
+    machine["gcode_flavor"] = m.gcode_flavor.value
+    if "max_acceleration_mm_s2" in m.model_fields_set:
+        for axis in ("x", "y", "extruding", "travel"):
+            machine[f"machine_max_acceleration_{axis}"] = [_fmt(m.max_acceleration_mm_s2)] * 2
+    if "max_feedrate_xy_mm_s" in m.model_fields_set:
+        for axis in "xy":
+            machine[f"machine_max_speed_{axis}"] = [_fmt(m.max_feedrate_xy_mm_s)] * 2
+    if "max_feedrate_z_mm_s" in m.model_fields_set:
+        machine["machine_max_speed_z"] = [_fmt(m.max_feedrate_z_mm_s)] * 2
+
+    if "diameter_mm" in f.model_fields_set:
+        filament["filament_diameter"] = [_fmt(f.diameter_mm)]
+    if "density_g_cm3" in f.model_fields_set:
+        filament["filament_density"] = [_fmt(f.density_g_cm3)]
+    if "nozzle_temp_c" in f.model_fields_set:
+        for key in ("nozzle_temperature", "nozzle_temperature_initial_layer"):
+            filament[key] = [str(f.nozzle_temp_c)]
+    if "bed_temp_c" in f.model_fields_set:
+        for plate in ("hot", "textured", "cool", "eng"):
+            for suffix in ("plate_temp", "plate_temp_initial_layer"):
+                filament[f"{plate}_{suffix}"] = [str(f.bed_temp_c)]
+
+
 def build_orca_profiles(settings: SliceSettings) -> dict[str, dict[str, Any]]:
     """The machine, process and filament profiles for one slice."""
-    profiles = copy.deepcopy(_base())
+    uploaded = settings.orca_profile is not None
+    profiles = copy.deepcopy(
+        keep_known(settings.orca_profile) if settings.orca_profile else base_profile()
+    )
     machine, process, filament = (profiles[k] for k in ("machine", "process", "filament"))
-    m, p, f = settings.machine, settings.process, settings.filament
+    m, p = settings.machine, settings.process
 
     nozzle = float(machine["nozzle_diameter"][0])
-    if abs(m.nozzle_diameter_mm - nozzle) > 1e-6:
+    if not uploaded and abs(m.nozzle_diameter_mm - nozzle) > 1e-6:
         raise SliceConfigError(
             f"The Orca settings are for a {_fmt(nozzle)} mm nozzle, not "
             f"{_fmt(m.nozzle_diameter_mm)} mm"
@@ -108,7 +144,6 @@ def build_orca_profiles(settings: SliceSettings) -> dict[str, dict[str, Any]]:
     bx, by = _fmt(m.bed_x_mm), _fmt(m.bed_y_mm)
     machine.update(
         {
-            "gcode_flavor": m.gcode_flavor.value,
             "printable_area": ["0x0", f"{bx}x0", f"{bx}x{by}", f"0x{by}"],
             "printable_height": _fmt(m.max_height_mm),
             "use_relative_e_distances": "1",
@@ -116,14 +151,8 @@ def build_orca_profiles(settings: SliceSettings) -> dict[str, dict[str, Any]]:
             "emit_machine_limits_to_gcode": "0",
         }
     )
-    if "max_acceleration_mm_s2" in m.model_fields_set:
-        for axis in ("x", "y", "extruding", "travel"):
-            machine[f"machine_max_acceleration_{axis}"] = [_fmt(m.max_acceleration_mm_s2)] * 2
-    if "max_feedrate_xy_mm_s" in m.model_fields_set:
-        for axis in "xy":
-            machine[f"machine_max_speed_{axis}"] = [_fmt(m.max_feedrate_xy_mm_s)] * 2
-    if "max_feedrate_z_mm_s" in m.model_fields_set:
-        machine["machine_max_speed_z"] = [_fmt(m.max_feedrate_z_mm_s)] * 2
+    if not uploaded:
+        _use_shop_printer_and_material(machine, filament, settings)
 
     process["layer_height"] = _fmt(p.layer_height_mm)
     if p.first_layer_height_mm is not None:
@@ -131,21 +160,12 @@ def build_orca_profiles(settings: SliceSettings) -> dict[str, dict[str, Any]]:
     if "infill_percent" in p.model_fields_set:
         process["sparse_infill_density"] = f"{_fmt(p.infill_percent)}%"
     process["enable_support"] = "0" if p.supports == SupportMode.OFF else "1"
-    process["support_on_build_plate_only"] = (
-        "1" if p.supports == SupportMode.BUILDPLATE_ONLY else "0"
-    )
-
-    if "diameter_mm" in f.model_fields_set:
-        filament["filament_diameter"] = [_fmt(f.diameter_mm)]
-    if "density_g_cm3" in f.model_fields_set:
-        filament["filament_density"] = [_fmt(f.density_g_cm3)]
-    if "nozzle_temp_c" in f.model_fields_set:
-        for key in ("nozzle_temperature", "nozzle_temperature_initial_layer"):
-            filament[key] = [str(f.nozzle_temp_c)]
-    if "bed_temp_c" in f.model_fields_set:
-        for plate in ("hot", "textured", "cool", "eng"):
-            for suffix in ("plate_temp", "plate_temp_initial_layer"):
-                filament[f"{plate}_{suffix}"] = [str(f.bed_temp_c)]
+    if not uploaded or p.supports == SupportMode.BUILDPLATE_ONLY:
+        process["support_on_build_plate_only"] = (
+            "1" if p.supports == SupportMode.BUILDPLATE_ONLY else "0"
+        )
+    # "manual" supports only appear where someone painted them, and nobody has here.
+    process["support_type"] = process["support_type"].replace("(manual)", "(auto)")
 
     for key, value in settings.overrides.items():
         text = validate_override(key, value)  # refuses anything that isn't allowlisted
@@ -172,10 +192,48 @@ class OrcaSlicerEngine(PrusaSlicerEngine):
     def _prepare(self, settings: SliceSettings) -> Any:
         return build_orca_profiles(settings)
 
+    def slice(
+        self,
+        mesh: trimesh.Trimesh,
+        settings: SliceSettings,
+        orientation: OrientationRequest,
+        selection: SelectionWeights,
+    ) -> SliceResponse:
+        if settings.orca_profile:
+            # The size Orca itself would allow on this printer.
+            x, y, height = bed_size(keep_known(settings.orca_profile)["machine"])
+            machine = settings.machine.model_copy(
+                update={"bed_x_mm": x, "bed_y_mm": y, "max_height_mm": height}
+            )
+            settings = settings.model_copy(update={"machine": machine})
+        return super().slice(mesh, settings, orientation, selection)
+
+    def check_profile(self, raw: dict[str, RawValue]) -> ReadProfile:
+        """Read an uploaded profile and prove it works by slicing a small cube with it."""
+        read = read_profile(raw)
+        summary = read.summary
+        settings = SliceSettings(
+            machine=MachineSettings(
+                bed_x_mm=summary.bed_x_mm,
+                bed_y_mm=summary.bed_y_mm,
+                max_height_mm=summary.max_height_mm,
+            ),
+            orca_profile=read.profile,
+        )
+        settings.process.layer_height_mm = summary.layer_height_mm
+        self.slice(
+            trimesh.creation.box((20, 20, 10)),
+            settings,
+            OrientationRequest(mode=OrientationMode.AS_IS),
+            SelectionWeights(),
+        )
+        return read
+
     @staticmethod
     def _predict(mesh, results, jobs, settings, selection):  # type: ignore[no-untyped-def]
         # Rank poses by the support angle Orca will really use.
-        angle = float(_base()["process"]["support_threshold_angle"])
+        profile = settings.orca_profile or base_profile()
+        angle = float(profile["process"]["support_threshold_angle"])
         process = settings.process.model_copy(update={"support_threshold_deg": angle})
         settings = settings.model_copy(update={"process": process})
         return PrusaSlicerEngine._predict(mesh, results, jobs, settings, selection)

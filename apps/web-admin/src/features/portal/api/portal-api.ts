@@ -45,6 +45,8 @@ export type PortalQuote = {
   /** Per copy. */
   weight_grams: number | null;
   dimensions_mm: { x: number; y: number; z: number } | null;
+  /** Too big for the printer in one piece. */
+  exceeds_build_volume?: boolean;
   notes: string | null;
   expires_at: string | null;
   created_at: string;

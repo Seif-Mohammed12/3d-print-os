@@ -1,5 +1,7 @@
 import { http } from '../../../shared/api/http';
+import type { OrcaSettings } from '../model/orca-file';
 import type {
+  OrcaProfileSummary,
   Printer,
   PrinterCalibration,
   PrinterInput,
@@ -22,6 +24,13 @@ export const printersApi = {
   updateProfile: (profileId: string, input: PrinterProfileInput) =>
     http.patch<PrinterProfile>(`/printers/profiles/${profileId}`, input),
   removeProfile: (profileId: string) => http.delete(`/printers/profiles/${profileId}`),
+
+  checkOrcaProfile: (printerId: string, settings: OrcaSettings) =>
+    http.post<OrcaProfileSummary>(`/printers/${printerId}/orca-profile/check`, { settings }),
+  saveOrcaProfile: (printerId: string, input: { materialType: string; settings: OrcaSettings }) =>
+    http.put<OrcaProfileSummary>(`/printers/${printerId}/orca-profile`, input),
+  removeOrcaProfile: (profileId: string) =>
+    http.delete(`/printers/profiles/${profileId}/orca-profile`),
 
   calibration: (printerId?: string) =>
     http.list<PrinterCalibration>('/calibration/printers', { printerId }),
